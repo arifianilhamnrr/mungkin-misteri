@@ -1,0 +1,472 @@
+{
+  "inspection_date": "2026-12-10T22:40:33+07:00",
+  "notes": [
+    "All 16 original GLB assets were moved from Downloads into the project.",
+    "SHA-256 was verified before removing each original from Downloads.",
+    "Godot import and runtime rendering have not yet been tested.",
+    "Hospital environment cancelled by user; historical metadata retained.",
+    "Embedded license declarations are recorded without replacing source license terms."
+  ],
+  "assets": [
+    {
+      "source": {
+        "author": "eucocker (https://sketchfab.com/eucocker)",
+        "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+        "source": "https://sketchfab.com/3d-models/key-a4aca11a2259462f8735a60eead33962",
+        "title": "Key"
+      },
+      "triangles_unique_meshes": 17672,
+      "triangles_all_mesh_nodes": 17672,
+      "meshes": 1,
+      "materials": 1,
+      "images": 3,
+      "skeletons": [],
+      "animations": [],
+      "filename": "key.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/key/key.glb",
+      "bytes": 36832620,
+      "sha256": "b40bbad90bdf5d1045912b46e7deeb8a7a237e1de8266e52cd04e9019b338588",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "aria-scorpion (https://sketchfab.com/aria-scorpion)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/dead-body-from-resident-evil-orc-b694b49dc1ec461db20f2eca1d15674a",
+        "title": "dead body from resident evil ORC"
+      },
+      "triangles_unique_meshes": 3250,
+      "triangles_all_mesh_nodes": 3250,
+      "meshes": 1,
+      "materials": 1,
+      "images": 2,
+      "skeletons": [],
+      "animations": [],
+      "filename": "dead_body_from_resident_evil_orc.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/dead_body_from_resident_evil_orc/dead_body_from_resident_evil_orc.glb",
+      "bytes": 488964,
+      "sha256": "195475b700b1f79870e4ec3fc95abe08935712a07da67941dfdcc7e712e8bb2a",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "matoteus (https://sketchfab.com/matoteus)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/lowpoly-candle-c5b1ca5b8492426199932f6b1a64a4d9",
+        "title": "Lowpoly Candle"
+      },
+      "triangles_unique_meshes": 1090,
+      "triangles_all_mesh_nodes": 1090,
+      "meshes": 3,
+      "materials": 1,
+      "images": 3,
+      "skeletons": [],
+      "animations": [],
+      "filename": "lowpoly_candle.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/lowpoly_candle/lowpoly_candle.glb",
+      "bytes": 3695688,
+      "sha256": "ebabca9d035c70bff2f5a77bc4e214cf64212e3021d548d19a09e6fa5a55317e",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "Mark Peters (https://sketchfab.com/mark-peters)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63",
+        "title": "Zippo Lighter - 4096px²"
+      },
+      "triangles_unique_meshes": 20386,
+      "triangles_all_mesh_nodes": 20386,
+      "meshes": 5,
+      "materials": 1,
+      "images": 3,
+      "skeletons": [],
+      "animations": [],
+      "filename": "zippo_lighter_-_4096px2.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zippo_lighter_-_4096px2/zippo_lighter_-_4096px2.glb",
+      "bytes": 11439608,
+      "sha256": "344354cfc0581f7928c9f600881990495be1e07ef0e4fe5fb63241c873be84af",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "deep3dstudio (https://sketchfab.com/deep3dstudio)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/handsome-man-in-casual-clothes-in-a-pose-86-b92046a81b1d4a33af51ec15f0df2a5d",
+        "title": "Handsome man in casual clothes in A-pose 86"
+      },
+      "triangles_unique_meshes": 62432,
+      "triangles_all_mesh_nodes": 62432,
+      "meshes": 1,
+      "materials": 1,
+      "images": 4,
+      "skeletons": [],
+      "animations": [],
+      "filename": "handsome_man_in_casual_clothes_in_a-pose_86.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/handsome_man_in_casual_clothes_in_a-pose_86/handsome_man_in_casual_clothes_in_a-pose_86.glb",
+      "bytes": 65135696,
+      "sha256": "59486c43c56f126cca0ba604e895b40a6d5c4a2678ccd01573255e227114cda1",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/antique-leather-book-big-f62314240a0140a89e29119829aec000",
+        "title": "Antique Leather Book Big"
+      },
+      "triangles_unique_meshes": 156,
+      "triangles_all_mesh_nodes": 156,
+      "meshes": 1,
+      "materials": 1,
+      "images": 3,
+      "skeletons": [],
+      "animations": [],
+      "filename": "antique_leather_book_big.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/antique_leather_book_big/antique_leather_book_big.glb",
+      "bytes": 16181984,
+      "sha256": "8ee05d6689e9a17bf5e443007569ed1bfab0b1035d85bf55bdf984ffd7dab765",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "source": {
+        "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/antique-book-with-quill-and-key-6be47f12c73342ef9232e29f71e0fa76",
+        "title": "Antique Book with Quill and Key"
+      },
+      "triangles_unique_meshes": 826,
+      "triangles_all_mesh_nodes": 826,
+      "meshes": 15,
+      "materials": 1,
+      "images": 3,
+      "skeletons": [],
+      "animations": [],
+      "filename": "antique_book_with_quill_and_key.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/antique_book_with_quill_and_key/antique_book_with_quill_and_key.glb",
+      "bytes": 16241444,
+      "sha256": "4257f667b2efe79032e131b1d7ed3604c40c370500ef850d7e81d2fd910affd5",
+      "status": "moved_to_project",
+      "file_validated": true,
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "metal_cabinet.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/metal_cabinet/metal_cabinet.glb",
+      "bytes": 49608252,
+      "source": {
+        "author": "Jakub (https://sketchfab.com/Majronator)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/metal-cabinet-8fcdd67e60284665afe48710d0087fd2",
+        "title": "Metal Cabinet"
+      },
+      "triangles_unique_meshes": 7502,
+      "triangles_all_mesh_nodes": 7502,
+      "meshes": 1,
+      "materials": 1,
+      "texture_dimensions": {
+        "4096x4096": 3
+      },
+      "estimated_uncompressed_images_mib_rgba8": 192.0,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 3,
+      "sha256": "71de0b4eba103cdd3778c852cb33d7c54a09ed174076db73a22c82f5a0627937",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "psx_-_corkevidence_board.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/psx_-_corkevidence_board/psx_-_corkevidence_board.glb",
+      "bytes": 505132,
+      "source": {
+        "author": "Kasujin (https://sketchfab.com/Kasujin)",
+        "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+        "source": "https://sketchfab.com/3d-models/psx-corkevidence-board-1aa12ebf9ed94305a79f344b4d08d0f4",
+        "title": "PSX - Cork/Evidence Board"
+      },
+      "triangles_unique_meshes": 28,
+      "triangles_all_mesh_nodes": 28,
+      "meshes": 2,
+      "materials": 2,
+      "texture_dimensions": {
+        "512x512": 2
+      },
+      "estimated_uncompressed_images_mib_rgba8": 2.0,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 2,
+      "sha256": "684af426199d19e2910e78bb1f5eedf735298241639badfab30d682f03959578",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "blood_pool__location.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/blood_pool__location/blood_pool__location.glb",
+      "bytes": 62752056,
+      "source": {
+        "author": "Veterock (https://sketchfab.com/windofglass)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/blood-pool-location-cc522076671a436a990d680d42417aa1",
+        "title": "Blood Pool  Location"
+      },
+      "triangles_unique_meshes": 448765,
+      "triangles_all_mesh_nodes": 448765,
+      "meshes": 128,
+      "materials": 100,
+      "texture_dimensions": {
+        "1024x1024": 46,
+        "2048x2048": 1,
+        "512x512": 27,
+        "256x512": 2,
+        "256x256": 10,
+        "512x1024": 3,
+        "1024x256": 2,
+        "256x64": 1,
+        "512x256": 3,
+        "64x64": 1,
+        "128x256": 2,
+        "2048x1024": 1,
+        "1024x512": 2
+      },
+      "estimated_uncompressed_images_mib_rgba8": 252.3,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 101,
+      "sha256": "c846736e5ef111d6b4f654fb7c8166debe6760090424eb9498e67978e7a76277",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "bloody_post_apocalyptic_sofa.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/bloody_post_apocalyptic_sofa/bloody_post_apocalyptic_sofa.glb",
+      "bytes": 176185168,
+      "source": {
+        "author": "Sousinho (https://sketchfab.com/sousinho)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/bloody-post-apocalyptic-sofa-1f41928026c24b379ef1577ab6c8862f",
+        "title": "Bloody Post Apocalyptic sofa"
+      },
+      "triangles_unique_meshes": 36108,
+      "triangles_all_mesh_nodes": 36108,
+      "meshes": 13,
+      "materials": 3,
+      "texture_dimensions": {
+        "4096x4096": 9
+      },
+      "estimated_uncompressed_images_mib_rgba8": 576.0,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 9,
+      "sha256": "59148ec431982504ad9c3e1bfa6cbfa94d659451408a08d7f7837b57d8c2c0f2",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "horror_bed.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/horror_bed/horror_bed.glb",
+      "bytes": 129971272,
+      "source": {
+        "author": "denis_cliofas (https://sketchfab.com/denis_cliofas)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/horror-bed-88af775b40f14f788293e865c62537f4",
+        "title": "Horror Bed"
+      },
+      "triangles_unique_meshes": 2994,
+      "triangles_all_mesh_nodes": 2994,
+      "meshes": 3,
+      "materials": 2,
+      "texture_dimensions": {
+        "4096x4096": 6
+      },
+      "estimated_uncompressed_images_mib_rgba8": 384.0,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 6,
+      "sha256": "dee5f9e2f682d1c188d6388014543f566e648a3047f5c7bfd718cb30c512ef2d",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "post_apocalyptic_bloody_chair.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/post_apocalyptic_bloody_chair/post_apocalyptic_bloody_chair.glb",
+      "bytes": 55074260,
+      "source": {
+        "author": "Sousinho (https://sketchfab.com/sousinho)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/post-apocalyptic-bloody-chair-850258033f6d46a5a8ff6c4467a2922e",
+        "title": "Post apocalyptic bloody chair"
+      },
+      "triangles_unique_meshes": 15662,
+      "triangles_all_mesh_nodes": 15662,
+      "meshes": 11,
+      "materials": 2,
+      "texture_dimensions": {
+        "4096x4096": 8
+      },
+      "estimated_uncompressed_images_mib_rgba8": 512.0,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 8,
+      "sha256": "a86c28a304e10af2642d19d26cfb4231033e956f1b4c43190d60d146f83e2917",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "zombie_monster_slasher_necromorph.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zombie_monster_slasher_necromorph/zombie_monster_slasher_necromorph.glb",
+      "bytes": 62335056,
+      "source": {
+        "author": "wojciechmiedziocha (https://sketchfab.com/wojciechmiedziocha)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0",
+        "title": "zombie monster slasher necromorph"
+      },
+      "triangles_unique_meshes": 6278,
+      "triangles_all_mesh_nodes": 6278,
+      "meshes": 1,
+      "materials": 1,
+      "texture_dimensions": {
+        "4096x4096": 3
+      },
+      "estimated_uncompressed_images_mib_rgba8": 192.0,
+      "skeletons": [
+        {
+          "joints": 34
+        }
+      ],
+      "animations": [
+        {
+          "name": "anim"
+        }
+      ],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 3,
+      "sha256": "ded27846fdd59e9790b7259daee4bcf716fa58ea02bd7553291ab6dfb5534a1a",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "zombie.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zombie/zombie.glb",
+      "bytes": 24790904,
+      "source": {
+        "author": "David Glynch (https://sketchfab.com/yaveselyigolovastic)",
+        "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+        "source": "https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c",
+        "title": "Zombie"
+      },
+      "triangles_unique_meshes": 109396,
+      "triangles_all_mesh_nodes": 109396,
+      "meshes": 5,
+      "materials": 1,
+      "texture_dimensions": {
+        "2048x2048": 5
+      },
+      "estimated_uncompressed_images_mib_rgba8": 80.0,
+      "skeletons": [
+        {
+          "joints": 66
+        }
+      ],
+      "animations": [
+        {
+          "name": "Armature|mixamo.com|Layer0"
+        }
+      ],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 5,
+      "sha256": "a4790ac8d30b93c8761b38d0659e656daf9bb6230bcceeb91fa275af7edda7d7",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    },
+    {
+      "filename": "horror_game_floor_generator_free.glb",
+      "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/horror_game_floor_generator_free/horror_game_floor_generator_free.glb",
+      "bytes": 98735384,
+      "source": {
+        "author": "Berk Gedik (https://sketchfab.com/berkgedik)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/horror-game-floor-generator-free-1d9310352e9942528f4199b5c8e20a88",
+        "title": "Horror Game Floor Generator (Free)"
+      },
+      "triangles_unique_meshes": 7394,
+      "triangles_all_mesh_nodes": 7394,
+      "meshes": 17,
+      "materials": 17,
+      "texture_dimensions": {
+        "2048x2048": 27,
+        "1024x1024": 9,
+        "512x512": 13,
+        "256x256": 3
+      },
+      "estimated_uncompressed_images_mib_rgba8": 481.8,
+      "skeletons": [],
+      "animations": [],
+      "external_image_uris": [],
+      "file_validated": true,
+      "images": 52,
+      "sha256": "37bd0adbf34325f3d9df72425440d4831a70b8de0beebca40034f9c54676692c",
+      "status": "moved_to_project",
+      "imported_into_godot": false,
+      "modifications": "None",
+      "moved_at": "2026-12-10T22:40:33+07:00"
+    }
+  ]
+}

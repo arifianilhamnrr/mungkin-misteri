@@ -1,0 +1,32 @@
+{
+  "filename": "horror_game_floor_generator_free.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/horror_game_floor_generator_free/horror_game_floor_generator_free.glb",
+  "bytes": 98735384,
+  "source": {
+    "author": "Berk Gedik (https://sketchfab.com/berkgedik)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/horror-game-floor-generator-free-1d9310352e9942528f4199b5c8e20a88",
+    "title": "Horror Game Floor Generator (Free)"
+  },
+  "triangles_unique_meshes": 7394,
+  "triangles_all_mesh_nodes": 7394,
+  "meshes": 17,
+  "materials": 17,
+  "texture_dimensions": {
+    "2048x2048": 27,
+    "1024x1024": 9,
+    "512x512": 13,
+    "256x256": 3
+  },
+  "estimated_uncompressed_images_mib_rgba8": 481.8,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 52,
+  "sha256": "37bd0adbf34325f3d9df72425440d4831a70b8de0beebca40034f9c54676692c",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

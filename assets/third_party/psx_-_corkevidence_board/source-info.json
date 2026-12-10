@@ -1,0 +1,29 @@
+{
+  "filename": "psx_-_corkevidence_board.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/psx_-_corkevidence_board/psx_-_corkevidence_board.glb",
+  "bytes": 505132,
+  "source": {
+    "author": "Kasujin (https://sketchfab.com/Kasujin)",
+    "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+    "source": "https://sketchfab.com/3d-models/psx-corkevidence-board-1aa12ebf9ed94305a79f344b4d08d0f4",
+    "title": "PSX - Cork/Evidence Board"
+  },
+  "triangles_unique_meshes": 28,
+  "triangles_all_mesh_nodes": 28,
+  "meshes": 2,
+  "materials": 2,
+  "texture_dimensions": {
+    "512x512": 2
+  },
+  "estimated_uncompressed_images_mib_rgba8": 2.0,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 2,
+  "sha256": "684af426199d19e2910e78bb1f5eedf735298241639badfab30d682f03959578",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

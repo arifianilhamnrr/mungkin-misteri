@@ -1,0 +1,7 @@
+Antique Leather Book Big
+Author: E.Dejnes (https://sketchfab.com/E.Dejnes)
+Source: https://sketchfab.com/3d-models/antique-leather-book-big-f62314240a0140a89e29119829aec000
+License declaration in GLB: CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Modifications: None
+Original filename: antique_leather_book_big.glb
+SHA-256: 8ee05d6689e9a17bf5e443007569ed1bfab0b1035d85bf55bdf984ffd7dab765

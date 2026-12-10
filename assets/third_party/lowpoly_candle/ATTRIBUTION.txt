@@ -1,0 +1,7 @@
+Lowpoly Candle
+Author: matoteus (https://sketchfab.com/matoteus)
+Source: https://sketchfab.com/3d-models/lowpoly-candle-c5b1ca5b8492426199932f6b1a64a4d9
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: lowpoly_candle.glb
+SHA-256: ebabca9d035c70bff2f5a77bc4e214cf64212e3021d548d19a09e6fa5a55317e

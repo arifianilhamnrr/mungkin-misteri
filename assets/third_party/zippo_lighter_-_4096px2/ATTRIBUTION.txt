@@ -1,0 +1,7 @@
+Zippo Lighter - 4096px²
+Author: Mark Peters (https://sketchfab.com/mark-peters)
+Source: https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: zippo_lighter_-_4096px2.glb
+SHA-256: 344354cfc0581f7928c9f600881990495be1e07ef0e4fe5fb63241c873be84af

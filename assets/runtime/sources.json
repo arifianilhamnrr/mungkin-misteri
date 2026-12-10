@@ -1,0 +1,135 @@
+{
+  "assets": [
+    {
+      "source_asset": "horror_game_floor_generator_free",
+      "source": {
+        "author": "Berk Gedik (https://sketchfab.com/berkgedik)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/horror-game-floor-generator-free-1d9310352e9942528f4199b5c8e20a88",
+        "title": "Horror Game Floor Generator (Free)"
+      },
+      "original_sha256": "37bd0adbf34325f3d9df72425440d4831a70b8de0beebca40034f9c54676692c",
+      "runtime_files": [
+        "wall.scn",
+        "floor.scn",
+        "door.scn",
+        "crate.scn",
+        "cabinet.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed. Floor apron removed from wall mesh; wall UV mapping retained."
+    },
+    {
+      "source_asset": "zippo_lighter_-_4096px2",
+      "source": {
+        "author": "Mark Peters (https://sketchfab.com/mark-peters)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63",
+        "title": "Zippo Lighter - 4096px²"
+      },
+      "original_sha256": "344354cfc0581f7928c9f600881990495be1e07ef0e4fe5fb63241c873be84af",
+      "runtime_files": [
+        "lighter.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "lowpoly_candle",
+      "source": {
+        "author": "matoteus (https://sketchfab.com/matoteus)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/lowpoly-candle-c5b1ca5b8492426199932f6b1a64a4d9",
+        "title": "Lowpoly Candle"
+      },
+      "original_sha256": "ebabca9d035c70bff2f5a77bc4e214cf64212e3021d548d19a09e6fa5a55317e",
+      "runtime_files": [
+        "candle.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "antique_book_with_quill_and_key",
+      "source": {
+        "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/antique-book-with-quill-and-key-6be47f12c73342ef9232e29f71e0fa76",
+        "title": "Antique Book with Quill and Key"
+      },
+      "original_sha256": "4257f667b2efe79032e131b1d7ed3604c40c370500ef850d7e81d2fd910affd5",
+      "runtime_files": [
+        "book_open.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "antique_leather_book_big",
+      "source": {
+        "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/antique-leather-book-big-f62314240a0140a89e29119829aec000",
+        "title": "Antique Leather Book Big"
+      },
+      "original_sha256": "8ee05d6689e9a17bf5e443007569ed1bfab0b1035d85bf55bdf984ffd7dab765",
+      "runtime_files": [
+        "book_closed.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "psx_-_corkevidence_board",
+      "source": {
+        "author": "Kasujin (https://sketchfab.com/Kasujin)",
+        "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+        "source": "https://sketchfab.com/3d-models/psx-corkevidence-board-1aa12ebf9ed94305a79f344b4d08d0f4",
+        "title": "PSX - Cork/Evidence Board"
+      },
+      "original_sha256": "684af426199d19e2910e78bb1f5eedf735298241639badfab30d682f03959578",
+      "runtime_files": [
+        "evidence_board.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "key",
+      "source": {
+        "author": "eucocker (https://sketchfab.com/eucocker)",
+        "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+        "source": "https://sketchfab.com/3d-models/key-a4aca11a2259462f8735a60eead33962",
+        "title": "Key"
+      },
+      "original_sha256": "b40bbad90bdf5d1045912b46e7deeb8a7a237e1de8266e52cd04e9019b338588",
+      "runtime_files": [
+        "key.scn"
+      ],
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+    },
+    {
+      "source_asset": "handsome_man_in_casual_clothes_in_a-pose_86",
+      "source": {
+        "author": "deep3dstudio (https://sketchfab.com/deep3dstudio)",
+        "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+        "source": "https://sketchfab.com/3d-models/handsome-man-in-casual-clothes-in-a-pose-86-b92046a81b1d4a33af51ec15f0df2a5d",
+        "title": "Handsome man in casual clothes in A-pose 86"
+      },
+      "original_sha256": "59486c43c56f126cca0ba604e895b40a6d5c4a2678ccd01573255e227114cda1",
+      "runtime_files": [
+        "hand_left.scn",
+        "hand_right.scn"
+      ],
+      "modifications": "Forearms and hands cropped from scanned character; axes reoriented and UVs retained. Textures reduced to 512 px; metallic maps removed and roughness tuned for skin and sleeves. Cropped sleeves extended below the first-person camera frame during reaching."
+    },
+    {
+      "source_asset": "zombie_monster_slasher_necromorph",
+      "source": {
+        "author": "wojciechmiedziocha (https://sketchfab.com/wojciechmiedziocha)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0",
+        "title": "zombie monster slasher necromorph"
+      },
+      "original_sha256": "ded27846fdd59e9790b7259daee4bcf716fa58ea02bd7553291ab6dfb5534a1a",
+      "runtime_files": [
+        "ghost.scn"
+      ],
+      "modifications": "Skeleton and animation preserved; scale normalized using bone poses and skinned bounds corrected. Textures reduced to 512 px. Runtime material opacity and tint animate the apparition."
+    }
+  ]
+}

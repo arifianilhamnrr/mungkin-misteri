@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+    "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+    "source": "https://sketchfab.com/3d-models/antique-book-with-quill-and-key-6be47f12c73342ef9232e29f71e0fa76",
+    "title": "Antique Book with Quill and Key"
+  },
+  "triangles_unique_meshes": 826,
+  "triangles_all_mesh_nodes": 826,
+  "meshes": 15,
+  "materials": 1,
+  "images": 3,
+  "skeletons": [],
+  "animations": [],
+  "filename": "antique_book_with_quill_and_key.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/antique_book_with_quill_and_key/antique_book_with_quill_and_key.glb",
+  "bytes": 16241444,
+  "sha256": "4257f667b2efe79032e131b1d7ed3604c40c370500ef850d7e81d2fd910affd5",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

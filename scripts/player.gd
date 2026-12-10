@@ -1,0 +1,249 @@
+extends CharacterBody3D
+
+signal interaction_requested
+signal pause_requested
+signal message_requested(text: String)
+signal haptic_requested(pattern: String)
+
+const Lighter = preload("res://scripts/lighter_state.gd")
+const STEADY_SPEED := 1.25
+const ANALOG_MAX_SPEED := 2.65
+const FAST_SPEED := 3.3
+const MOUSE_SENSITIVITY := 0.0022
+const STICK_LOOK_SPEED := 2.1
+var lighter = Lighter.new()
+var camera: Camera3D
+var flame_light: OmniLight3D
+var flame_visual: MeshInstance3D
+var held_lighter: Node3D
+var touch_move := Vector2.ZERO
+var touch_look := Vector2.ZERO
+var analog_movement := false
+var input_enabled := false
+var horizontal_speed := 0.0
+var elapsed := 0.0
+var view_rig: Node3D
+var right_hand: Node3D
+var left_hand: Node3D
+var hand_fill: OmniLight3D
+var touch_lighter_held := false
+var block_hold_until_release := false
+var spark_time := 0.0
+var reach_elapsed := -1.0
+var reach_offset := Vector3.ZERO
+var reach_contact: Callable
+var reach_contact_done := false
+var left_hand_blend := 0.0
+
+func _ready() -> void:
+	var shape := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.27
+	capsule.height = 1.72
+	shape.shape = capsule
+	shape.position.y = 0.86
+	add_child(shape)
+	camera = Camera3D.new()
+	camera.name = "FirstPersonCamera"
+	camera.position.y = 1.61
+	camera.fov = 72.0
+	camera.near = 0.035
+	camera.far = 45.0
+	camera.rotation.x = -0.12
+	add_child(camera)
+	camera.make_current()
+	_build_viewmodel()
+	lighter.extinguished.connect(_on_extinguished)
+	lighter.strike.connect(_on_strike)
+	lighter.ignited.connect(func(): haptic_requested.emit("ignite"))
+
+func _build_viewmodel() -> void:
+	view_rig = Node3D.new()
+	camera.add_child(view_rig)
+	held_lighter = Node3D.new()
+	held_lighter.position = Vector3(0.18, -0.245, -0.47)
+	view_rig.add_child(held_lighter)
+	var model = load("res://assets/runtime/lighter.scn").instantiate()
+	var dimensions: Vector3 = model.get_meta("dimensions")
+	model.scale = Vector3.ONE * 0.115 / dimensions.x
+	held_lighter.add_child(model)
+	right_hand = load("res://assets/runtime/hand_right.scn").instantiate()
+	right_hand.position = Vector3(0.23, -0.27, -0.49)
+	right_hand.rotation = Vector3(-0.55, -0.2, -0.2)
+	view_rig.add_child(right_hand)
+	left_hand = load("res://assets/runtime/hand_left.scn").instantiate()
+	left_hand.position = Vector3(-0.15, -0.36, -0.38)
+	left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
+	view_rig.add_child(left_hand)
+	_set_viewmodel_layers(view_rig)
+	flame_visual = MeshInstance3D.new()
+	var flame := SphereMesh.new()
+	flame.radius = 0.004
+	flame.height = 0.022
+	flame_visual.mesh = flame
+	flame_visual.position = Vector3(-0.009, 0.115 / dimensions.x * dimensions.y + 0.009, 0)
+	var fire := StandardMaterial3D.new()
+	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fire.albedo_color = Color(1.0, 0.64, 0.18)
+	flame_visual.material_override = fire
+	flame_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame_visual.layers = 2
+	held_lighter.add_child(flame_visual)
+	flame_light = OmniLight3D.new()
+	flame_light.name = "LighterLight"
+	flame_light.light_color = Color(1.0, 0.60, 0.32)
+	flame_light.light_cull_mask = 1
+	flame_light.omni_range = 3.2
+	flame_light.omni_attenuation = 1.55
+	flame_light.light_energy = 1.05
+	flame_light.shadow_enabled = true
+	flame_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	flame_light.shadow_bias = 0.025
+	flame_light.shadow_normal_bias = 0.08
+	camera.add_child(flame_light)
+	hand_fill = OmniLight3D.new()
+	hand_fill.light_cull_mask = 2
+	hand_fill.position = Vector3(0.05, -0.1, -0.18)
+	hand_fill.light_color = Color(1.0, 0.78, 0.60)
+	hand_fill.omni_range = 0.8
+	hand_fill.light_energy = 0.008
+	camera.add_child(hand_fill)
+	view_rig.visible = false
+	flame_visual.visible = false
+	flame_light.visible = false
+
+func _set_viewmodel_layers(node: Node) -> void:
+	if node is MeshInstance3D:
+		node.layers = 2
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for child in node.get_children():
+		_set_viewmodel_layers(child)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause_game"):
+		return
+	if event.is_action_pressed("interact"):
+		interaction_requested.emit()
+	if not input_enabled:
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
+		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -1.35, 1.35)
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y] and absf(event.axis_value) > 0.18:
+		analog_movement = true
+	elif event is InputEventKey and event.pressed:
+		analog_movement = false
+
+func cancel_actions() -> void:
+	touch_lighter_held = false
+	lighter.set_holding(false)
+	block_hold_until_release = Input.is_action_pressed("lighter")
+	reach_elapsed = -1.0
+	reach_contact = Callable()
+
+func _sample_lighter_input() -> void:
+	var held := Input.is_action_pressed("lighter") or touch_lighter_held
+	if block_hold_until_release:
+		if not held:
+			block_hold_until_release = false
+		held = false
+	lighter.set_holding(held and input_enabled and reach_elapsed < 0.0)
+
+func reach_to_candle(target: Vector3, contact: Callable) -> bool:
+	if reach_elapsed >= 0.0 or not lighter.is_lit():
+		return false
+	lighter.set_holding(false)
+	block_hold_until_release = Input.is_action_pressed("lighter") or touch_lighter_held
+	reach_elapsed = 0.0
+	reach_contact_done = false
+	reach_contact = contact
+	reach_offset = (camera.to_local(target) - Vector3(0.19, -0.19, -0.43)).limit_length(0.32)
+	return true
+
+func _physics_process(delta: float) -> void:
+	_sample_lighter_input()
+	if not input_enabled:
+		horizontal_speed = 0.0
+		lighter.advance(delta, 0.0)
+		_update_flame(delta)
+		return
+	var movement := Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.18)
+	var use_analog := analog_movement
+	if touch_move.length() > 0.01:
+		movement = touch_move.limit_length(1.0)
+		use_analog = true
+	var speed := ANALOG_MAX_SPEED if use_analog else STEADY_SPEED
+	if Input.is_action_pressed("move_fast"):
+		speed = FAST_SPEED
+	var direction := global_basis * Vector3(movement.x, 0, movement.y)
+	var desired := direction * speed * (0.25 if reach_elapsed >= 0.0 else 1.0)
+	velocity.x = move_toward(velocity.x, desired.x, 8.0 * delta)
+	velocity.z = move_toward(velocity.z, desired.z, 8.0 * delta)
+	if not is_on_floor():
+		velocity.y -= 14.0 * delta
+	else:
+		velocity.y = -0.15
+	move_and_slide()
+	var real_velocity := get_real_velocity()
+	horizontal_speed = Vector2(real_velocity.x, real_velocity.z).length()
+	lighter.advance(delta, horizontal_speed)
+	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.18)
+	rotate_y(-look.x * STICK_LOOK_SPEED * delta)
+	camera.rotation.x = clampf(camera.rotation.x - look.y * STICK_LOOK_SPEED * delta - touch_look.y * 0.004, -1.35, 1.35)
+	rotate_y(-touch_look.x * 0.004)
+	touch_look = Vector2.ZERO
+	_update_flame(delta)
+
+func _update_flame(delta: float) -> void:
+	elapsed += delta
+	spark_time = maxf(0.0, spark_time - delta)
+	view_rig.visible = lighter.state != Lighter.State.MISSING
+	left_hand_blend = move_toward(left_hand_blend, 1.0 if lighter.state == Lighter.State.IGNITING or reach_elapsed >= 0.0 else 0.0, delta * 6.0)
+	left_hand.visible = left_hand_blend > 0.01
+	flame_visual.visible = lighter.is_lit() or spark_time > 0.0
+	flame_light.visible = lighter.is_lit() or spark_time > 0.0
+	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.02, -0.035)
+	if lighter.is_lit():
+		flame_light.light_energy = 1.05 + sin(elapsed * 17.3) * 0.045 + sin(elapsed * 31.0) * 0.02
+		flame_visual.scale.x = 1.0 + sin(elapsed * 21.0) * 0.12
+	else:
+		flame_light.light_energy = 0.25
+	hand_fill.light_energy = 0.6 if lighter.is_lit() else (0.05 if lighter.state == Lighter.State.IGNITING else 0.008)
+	var shake := 0.009 if lighter.haunted else 0.0015
+	var offset := Vector3(sin(elapsed * 31.0), cos(elapsed * 26.0), 0) * shake
+	view_rig.position = offset
+	view_rig.rotation.z = sin(elapsed * 7.0) * minf(horizontal_speed, 2.0) * 0.004
+	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0)
+	var left_target := Vector3(0.03, -0.27, -0.51)
+	if lighter.state == Lighter.State.IGNITING:
+		var stroke := pow(sin(lighter.ignition_progress() * PI), 4.0)
+		left_target = Vector3(0.04 + stroke * 0.08, -0.27 + stroke * 0.045, -0.51 + stroke * 0.025)
+		view_rig.rotation.z += stroke * 0.055
+	if reach_elapsed >= 0.0:
+		reach_elapsed += delta
+		var t := clampf(reach_elapsed / 0.9, 0.0, 1.0)
+		view_rig.position += reach_offset * sin(t * PI)
+		left_target = Vector3(0.08, -0.28, -0.50)
+		if t >= 0.48 and not reach_contact_done:
+			reach_contact_done = true
+			if reach_contact.is_valid():
+				reach_contact.call()
+		if t >= 1.0:
+			reach_elapsed = -1.0
+			reach_contact = Callable()
+
+	left_hand.position = Vector3(0.01, -0.60, -0.30).lerp(left_target, left_hand_blend)
+	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.025, -0.035)
+
+func _on_strike(failed: bool) -> void:
+	spark_time = 0.045 if failed else 0.075
+	haptic_requested.emit("strike")
+
+func _on_extinguished(reason: String) -> void:
+	if reason == "heat":
+		haptic_requested.emit("overheat")
+		message_requested.emit("Tangan kepanasan.")
+	elif reason == "wind":
+		message_requested.emit("Api padam.")
+	flame_light.visible = false
+	flame_visual.visible = false

@@ -1,0 +1,7 @@
+Zombie
+Author: David Glynch (https://sketchfab.com/yaveselyigolovastic)
+Source: https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c
+License declaration in GLB: SKETCHFAB Standard (https://sketchfab.com/licenses)
+Modifications: None
+Original filename: zombie.glb
+SHA-256: a4790ac8d30b93c8761b38d0659e656daf9bb6230bcceeb91fa275af7edda7d7

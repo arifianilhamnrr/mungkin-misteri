@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "Mark Peters (https://sketchfab.com/mark-peters)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63",
+    "title": "Zippo Lighter - 4096px²"
+  },
+  "triangles_unique_meshes": 20386,
+  "triangles_all_mesh_nodes": 20386,
+  "meshes": 5,
+  "materials": 1,
+  "images": 3,
+  "skeletons": [],
+  "animations": [],
+  "filename": "zippo_lighter_-_4096px2.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zippo_lighter_-_4096px2/zippo_lighter_-_4096px2.glb",
+  "bytes": 11439608,
+  "sha256": "344354cfc0581f7928c9f600881990495be1e07ef0e4fe5fb63241c873be84af",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

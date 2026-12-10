@@ -1,0 +1,7 @@
+PSX - Cork/Evidence Board
+Author: Kasujin (https://sketchfab.com/Kasujin)
+Source: https://sketchfab.com/3d-models/psx-corkevidence-board-1aa12ebf9ed94305a79f344b4d08d0f4
+License declaration in GLB: SKETCHFAB Standard (https://sketchfab.com/licenses)
+Modifications: None
+Original filename: psx_-_corkevidence_board.glb
+SHA-256: 684af426199d19e2910e78bb1f5eedf735298241639badfab30d682f03959578

@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "E.Dejnes (https://sketchfab.com/E.Dejnes)",
+    "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+    "source": "https://sketchfab.com/3d-models/antique-leather-book-big-f62314240a0140a89e29119829aec000",
+    "title": "Antique Leather Book Big"
+  },
+  "triangles_unique_meshes": 156,
+  "triangles_all_mesh_nodes": 156,
+  "meshes": 1,
+  "materials": 1,
+  "images": 3,
+  "skeletons": [],
+  "animations": [],
+  "filename": "antique_leather_book_big.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/antique_leather_book_big/antique_leather_book_big.glb",
+  "bytes": 16181984,
+  "sha256": "8ee05d6689e9a17bf5e443007569ed1bfab0b1035d85bf55bdf984ffd7dab765",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

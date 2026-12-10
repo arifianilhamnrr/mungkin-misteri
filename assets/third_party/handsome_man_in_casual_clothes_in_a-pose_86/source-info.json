@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "deep3dstudio (https://sketchfab.com/deep3dstudio)",
+    "license": "CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)",
+    "source": "https://sketchfab.com/3d-models/handsome-man-in-casual-clothes-in-a-pose-86-b92046a81b1d4a33af51ec15f0df2a5d",
+    "title": "Handsome man in casual clothes in A-pose 86"
+  },
+  "triangles_unique_meshes": 62432,
+  "triangles_all_mesh_nodes": 62432,
+  "meshes": 1,
+  "materials": 1,
+  "images": 4,
+  "skeletons": [],
+  "animations": [],
+  "filename": "handsome_man_in_casual_clothes_in_a-pose_86.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/handsome_man_in_casual_clothes_in_a-pose_86/handsome_man_in_casual_clothes_in_a-pose_86.glb",
+  "bytes": 65135696,
+  "sha256": "59486c43c56f126cca0ba604e895b40a6d5c4a2678ccd01573255e227114cda1",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

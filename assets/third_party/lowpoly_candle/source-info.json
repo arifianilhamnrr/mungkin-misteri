@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "matoteus (https://sketchfab.com/matoteus)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/lowpoly-candle-c5b1ca5b8492426199932f6b1a64a4d9",
+    "title": "Lowpoly Candle"
+  },
+  "triangles_unique_meshes": 1090,
+  "triangles_all_mesh_nodes": 1090,
+  "meshes": 3,
+  "materials": 1,
+  "images": 3,
+  "skeletons": [],
+  "animations": [],
+  "filename": "lowpoly_candle.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/lowpoly_candle/lowpoly_candle.glb",
+  "bytes": 3695688,
+  "sha256": "ebabca9d035c70bff2f5a77bc4e214cf64212e3021d548d19a09e6fa5a55317e",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

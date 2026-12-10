@@ -1,0 +1,7 @@
+zombie monster slasher necromorph
+Author: wojciechmiedziocha (https://sketchfab.com/wojciechmiedziocha)
+Source: https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: zombie_monster_slasher_necromorph.glb
+SHA-256: ded27846fdd59e9790b7259daee4bcf716fa58ea02bd7553291ab6dfb5534a1a

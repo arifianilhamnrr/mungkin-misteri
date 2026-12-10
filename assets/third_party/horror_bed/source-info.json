@@ -1,0 +1,29 @@
+{
+  "filename": "horror_bed.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/horror_bed/horror_bed.glb",
+  "bytes": 129971272,
+  "source": {
+    "author": "denis_cliofas (https://sketchfab.com/denis_cliofas)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/horror-bed-88af775b40f14f788293e865c62537f4",
+    "title": "Horror Bed"
+  },
+  "triangles_unique_meshes": 2994,
+  "triangles_all_mesh_nodes": 2994,
+  "meshes": 3,
+  "materials": 2,
+  "texture_dimensions": {
+    "4096x4096": 6
+  },
+  "estimated_uncompressed_images_mib_rgba8": 384.0,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 6,
+  "sha256": "dee5f9e2f682d1c188d6388014543f566e648a3047f5c7bfd718cb30c512ef2d",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

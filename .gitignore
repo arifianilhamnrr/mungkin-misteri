@@ -1,0 +1,19 @@
+.godot/
+*.tmp
+artifacts/
+# Raw artist packages stay local; runtime copies and provenance are versioned.
+assets/third_party/**
+!assets/third_party/**/
+!assets/third_party/*.txt
+!assets/third_party/*.json
+!assets/third_party/**/ATTRIBUTION.txt
+!assets/third_party/**/source-info.json
+!assets/third_party/**/sketchfab-metadata.json
+!assets/third_party/.gdignore
+# Re-extractable Unreal package data and converted intermediates.
+assets/third_party/military_survivalist/unreal/
+assets/third_party/military_survivalist/converted/
+# These artist licenses do not permit redistributing standalone asset files.
+assets/runtime/military_*.scn
+assets/runtime/zombie.scn
+assets/runtime/evidence_board.scn

@@ -1,0 +1,7 @@
+Metal Cabinet
+Author: Jakub (https://sketchfab.com/Majronator)
+Source: https://sketchfab.com/3d-models/metal-cabinet-8fcdd67e60284665afe48710d0087fd2
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: metal_cabinet.glb
+SHA-256: 71de0b4eba103cdd3778c852cb33d7c54a09ed174076db73a22c82f5a0627937

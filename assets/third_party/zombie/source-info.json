@@ -1,0 +1,37 @@
+{
+  "filename": "zombie.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zombie/zombie.glb",
+  "bytes": 24790904,
+  "source": {
+    "author": "David Glynch (https://sketchfab.com/yaveselyigolovastic)",
+    "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+    "source": "https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c",
+    "title": "Zombie"
+  },
+  "triangles_unique_meshes": 109396,
+  "triangles_all_mesh_nodes": 109396,
+  "meshes": 5,
+  "materials": 1,
+  "texture_dimensions": {
+    "2048x2048": 5
+  },
+  "estimated_uncompressed_images_mib_rgba8": 80.0,
+  "skeletons": [
+    {
+      "joints": 66
+    }
+  ],
+  "animations": [
+    {
+      "name": "Armature|mixamo.com|Layer0"
+    }
+  ],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 5,
+  "sha256": "a4790ac8d30b93c8761b38d0659e656daf9bb6230bcceeb91fa275af7edda7d7",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

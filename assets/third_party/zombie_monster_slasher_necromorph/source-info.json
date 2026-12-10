@@ -1,0 +1,37 @@
+{
+  "filename": "zombie_monster_slasher_necromorph.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/zombie_monster_slasher_necromorph/zombie_monster_slasher_necromorph.glb",
+  "bytes": 62335056,
+  "source": {
+    "author": "wojciechmiedziocha (https://sketchfab.com/wojciechmiedziocha)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0",
+    "title": "zombie monster slasher necromorph"
+  },
+  "triangles_unique_meshes": 6278,
+  "triangles_all_mesh_nodes": 6278,
+  "meshes": 1,
+  "materials": 1,
+  "texture_dimensions": {
+    "4096x4096": 3
+  },
+  "estimated_uncompressed_images_mib_rgba8": 192.0,
+  "skeletons": [
+    {
+      "joints": 34
+    }
+  ],
+  "animations": [
+    {
+      "name": "anim"
+    }
+  ],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 3,
+  "sha256": "ded27846fdd59e9790b7259daee4bcf716fa58ea02bd7553291ab6dfb5534a1a",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

@@ -1,0 +1,7 @@
+Horror Bed
+Author: denis_cliofas (https://sketchfab.com/denis_cliofas)
+Source: https://sketchfab.com/3d-models/horror-bed-88af775b40f14f788293e865c62537f4
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: horror_bed.glb
+SHA-256: dee5f9e2f682d1c188d6388014543f566e648a3047f5c7bfd718cb30c512ef2d

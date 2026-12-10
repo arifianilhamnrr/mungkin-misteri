@@ -1,0 +1,7 @@
+Blood Pool  Location
+Author: Veterock (https://sketchfab.com/windofglass)
+Source: https://sketchfab.com/3d-models/blood-pool-location-cc522076671a436a990d680d42417aa1
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: blood_pool__location.glb
+SHA-256: c846736e5ef111d6b4f654fb7c8166debe6760090424eb9498e67978e7a76277

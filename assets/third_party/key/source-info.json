@@ -1,0 +1,24 @@
+{
+  "source": {
+    "author": "eucocker (https://sketchfab.com/eucocker)",
+    "license": "CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)",
+    "source": "https://sketchfab.com/3d-models/key-a4aca11a2259462f8735a60eead33962",
+    "title": "Key"
+  },
+  "triangles_unique_meshes": 17672,
+  "triangles_all_mesh_nodes": 17672,
+  "meshes": 1,
+  "materials": 1,
+  "images": 3,
+  "skeletons": [],
+  "animations": [],
+  "filename": "key.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/key/key.glb",
+  "bytes": 36832620,
+  "sha256": "b40bbad90bdf5d1045912b46e7deeb8a7a237e1de8266e52cd04e9019b338588",
+  "status": "moved_to_project",
+  "file_validated": true,
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

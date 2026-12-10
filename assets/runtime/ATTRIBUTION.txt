@@ -1,0 +1,66 @@
+RUNTIME ASSET ATTRIBUTION
+
+Original GLBs remain unchanged. Each derived copy retains its source license.
+
+Horror Game Floor Generator (Free)
+Berk Gedik (https://sketchfab.com/berkgedik)
+https://sketchfab.com/3d-models/horror-game-floor-generator-free-1d9310352e9942528f4199b5c8e20a88
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Runtime files: wall.scn, floor.scn, door.scn, crate.scn, cabinet.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed. Floor apron removed from wall mesh; wall UV mapping retained.
+
+Zippo Lighter - 4096px²
+Mark Peters (https://sketchfab.com/mark-peters)
+https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Runtime files: lighter.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+Lowpoly Candle
+matoteus (https://sketchfab.com/matoteus)
+https://sketchfab.com/3d-models/lowpoly-candle-c5b1ca5b8492426199932f6b1a64a4d9
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Runtime files: candle.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+Antique Book with Quill and Key
+E.Dejnes (https://sketchfab.com/E.Dejnes)
+https://sketchfab.com/3d-models/antique-book-with-quill-and-key-6be47f12c73342ef9232e29f71e0fa76
+CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Runtime files: book_open.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+Antique Leather Book Big
+E.Dejnes (https://sketchfab.com/E.Dejnes)
+https://sketchfab.com/3d-models/antique-leather-book-big-f62314240a0140a89e29119829aec000
+CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Runtime files: book_closed.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+PSX - Cork/Evidence Board
+Kasujin (https://sketchfab.com/Kasujin)
+https://sketchfab.com/3d-models/psx-corkevidence-board-1aa12ebf9ed94305a79f344b4d08d0f4
+SKETCHFAB Standard (https://sketchfab.com/licenses)
+Runtime files: evidence_board.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+Key
+eucocker (https://sketchfab.com/eucocker)
+https://sketchfab.com/3d-models/key-a4aca11a2259462f8735a60eead33962
+CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Runtime files: key.scn
+Modifications: Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed.
+
+Handsome man in casual clothes in A-pose 86
+deep3dstudio (https://sketchfab.com/deep3dstudio)
+https://sketchfab.com/3d-models/handsome-man-in-casual-clothes-in-a-pose-86-b92046a81b1d4a33af51ec15f0df2a5d
+CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Runtime files: hand_left.scn, hand_right.scn
+Modifications: Forearms and hands cropped from scanned character; axes reoriented and UVs retained. Textures reduced to 512 px; metallic maps removed and roughness tuned for skin and sleeves. Cropped sleeves extended below the first-person camera frame during reaching.
+
+zombie monster slasher necromorph
+wojciechmiedziocha (https://sketchfab.com/wojciechmiedziocha)
+https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Runtime files: ghost.scn
+Modifications: Skeleton and animation preserved; scale normalized using bone poses and skinned bounds corrected. Textures reduced to 512 px. Runtime material opacity and tint animate the apparition.

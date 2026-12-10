@@ -1,0 +1,29 @@
+{
+  "filename": "metal_cabinet.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/metal_cabinet/metal_cabinet.glb",
+  "bytes": 49608252,
+  "source": {
+    "author": "Jakub (https://sketchfab.com/Majronator)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/metal-cabinet-8fcdd67e60284665afe48710d0087fd2",
+    "title": "Metal Cabinet"
+  },
+  "triangles_unique_meshes": 7502,
+  "triangles_all_mesh_nodes": 7502,
+  "meshes": 1,
+  "materials": 1,
+  "texture_dimensions": {
+    "4096x4096": 3
+  },
+  "estimated_uncompressed_images_mib_rgba8": 192.0,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 3,
+  "sha256": "71de0b4eba103cdd3778c852cb33d7c54a09ed174076db73a22c82f5a0627937",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

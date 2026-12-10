@@ -1,0 +1,7 @@
+Antique Book with Quill and Key
+Author: E.Dejnes (https://sketchfab.com/E.Dejnes)
+Source: https://sketchfab.com/3d-models/antique-book-with-quill-and-key-6be47f12c73342ef9232e29f71e0fa76
+License declaration in GLB: CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+Modifications: None
+Original filename: antique_book_with_quill_and_key.glb
+SHA-256: 4257f667b2efe79032e131b1d7ed3604c40c370500ef850d7e81d2fd910affd5

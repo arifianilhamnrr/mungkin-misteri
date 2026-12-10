@@ -1,0 +1,29 @@
+{
+  "filename": "bloody_post_apocalyptic_sofa.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/bloody_post_apocalyptic_sofa/bloody_post_apocalyptic_sofa.glb",
+  "bytes": 176185168,
+  "source": {
+    "author": "Sousinho (https://sketchfab.com/sousinho)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/bloody-post-apocalyptic-sofa-1f41928026c24b379ef1577ab6c8862f",
+    "title": "Bloody Post Apocalyptic sofa"
+  },
+  "triangles_unique_meshes": 36108,
+  "triangles_all_mesh_nodes": 36108,
+  "meshes": 13,
+  "materials": 3,
+  "texture_dimensions": {
+    "4096x4096": 9
+  },
+  "estimated_uncompressed_images_mib_rgba8": 576.0,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 9,
+  "sha256": "59148ec431982504ad9c3e1bfa6cbfa94d659451408a08d7f7837b57d8c2c0f2",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}

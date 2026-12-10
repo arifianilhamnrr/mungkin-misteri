@@ -1,0 +1,7 @@
+Bloody Post Apocalyptic sofa
+Author: Sousinho (https://sketchfab.com/sousinho)
+Source: https://sketchfab.com/3d-models/bloody-post-apocalyptic-sofa-1f41928026c24b379ef1577ab6c8862f
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: bloody_post_apocalyptic_sofa.glb
+SHA-256: 59148ec431982504ad9c3e1bfa6cbfa94d659451408a08d7f7837b57d8c2c0f2

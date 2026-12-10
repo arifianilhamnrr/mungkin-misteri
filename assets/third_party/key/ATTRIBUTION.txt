@@ -1,0 +1,7 @@
+Key
+Author: eucocker (https://sketchfab.com/eucocker)
+Source: https://sketchfab.com/3d-models/key-a4aca11a2259462f8735a60eead33962
+License declaration in GLB: CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+Modifications: None
+Original filename: key.glb
+SHA-256: b40bbad90bdf5d1045912b46e7deeb8a7a237e1de8266e52cd04e9019b338588

@@ -1,0 +1,7 @@
+dead body from resident evil ORC
+Author: aria-scorpion (https://sketchfab.com/aria-scorpion)
+Source: https://sketchfab.com/3d-models/dead-body-from-resident-evil-orc-b694b49dc1ec461db20f2eca1d15674a
+License declaration in GLB: CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications: None
+Original filename: dead_body_from_resident_evil_orc.glb
+SHA-256: 195475b700b1f79870e4ec3fc95abe08935712a07da67941dfdcc7e712e8bb2a

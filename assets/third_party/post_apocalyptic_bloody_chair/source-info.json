@@ -1,0 +1,29 @@
+{
+  "filename": "post_apocalyptic_bloody_chair.glb",
+  "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/post_apocalyptic_bloody_chair/post_apocalyptic_bloody_chair.glb",
+  "bytes": 55074260,
+  "source": {
+    "author": "Sousinho (https://sketchfab.com/sousinho)",
+    "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+    "source": "https://sketchfab.com/3d-models/post-apocalyptic-bloody-chair-850258033f6d46a5a8ff6c4467a2922e",
+    "title": "Post apocalyptic bloody chair"
+  },
+  "triangles_unique_meshes": 15662,
+  "triangles_all_mesh_nodes": 15662,
+  "meshes": 11,
+  "materials": 2,
+  "texture_dimensions": {
+    "4096x4096": 8
+  },
+  "estimated_uncompressed_images_mib_rgba8": 512.0,
+  "skeletons": [],
+  "animations": [],
+  "external_image_uris": [],
+  "file_validated": true,
+  "images": 8,
+  "sha256": "a86c28a304e10af2642d19d26cfb4231033e956f1b4c43190d60d146f83e2917",
+  "status": "moved_to_project",
+  "imported_into_godot": false,
+  "modifications": "None",
+  "moved_at": "2026-12-10T22:40:33+07:00"
+}
