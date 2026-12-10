@@ -8,6 +8,7 @@ const Touch = preload("res://scripts/touch_controls.gd")
 var profile
 var menu: Control
 var menu_title: Label
+var menu_context_text := ""
 var start_button: Button
 var controls_label: Label
 var prompt_group: CenterContainer
@@ -136,6 +137,8 @@ func _refresh_profile() -> void:
 		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Esc untuk jeda"
 	else:
 		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nL3 bergerak cepat   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Options" if profile.kind == "playstation" else "Menu"]
+	if not menu_context_text.is_empty():
+		controls_label.text = menu_context_text
 	_apply_layout()
 
 func _apply_layout() -> void:

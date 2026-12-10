@@ -80,3 +80,10 @@ Zombie — David Glynch
 https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c
 Sketchfab Standard. Standalone file remains local.
 Runtime: zombie.scn. Changes: rig retained, generated LODs, 512 px textures.
+
+Blood Pool Location — Veterock
+https://sketchfab.com/windofglass
+https://sketchfab.com/3d-models/blood-pool-location-cc522076671a436a990d680d42417aa1
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Runtime: blood_pool.scn, blood_pool_navigation.res
+Changes: authored layout and transforms preserved; 512 px texture cap, generated visual LODs, static collision and upper-floor navigation. Gameplay props and door interactions added in Chapter 2. Original GLB unchanged.

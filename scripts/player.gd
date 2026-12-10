@@ -38,6 +38,7 @@ var reach_contact_done := false
 var left_hand_blend := 0.0
 var wick_anchor: Marker3D
 var uses_military := false
+var climbing := false
 
 func _ready() -> void:
 	var shape := CollisionShape3D.new()
@@ -231,7 +232,7 @@ func _update_flame(delta: float) -> void:
 	elapsed += delta
 	spark_time = maxf(0.0, spark_time - delta)
 	view_rig.visible = lighter.state != Lighter.State.MISSING
-	left_hand_blend = move_toward(left_hand_blend, 1.0 if lighter.state == Lighter.State.IGNITING or reach_elapsed >= 0.0 else 0.0, delta * 6.0)
+	left_hand_blend = move_toward(left_hand_blend, 1.0 if lighter.state == Lighter.State.IGNITING or reach_elapsed >= 0.0 or climbing else 0.0, delta * 6.0)
 	left_hand.visible = left_hand_blend > 0.01
 	flame_visual.visible = lighter.is_lit() or spark_time > 0.0
 	flame_light.visible = lighter.is_lit() or spark_time > 0.0

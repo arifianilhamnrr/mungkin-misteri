@@ -1,4 +1,4 @@
-# Rumah Singgah — Chapter 1
+# Rumah Singgah — Chapters 1 & 2
 
 Proyek horor first person Godot 4.7.2 untuk tugas kuliah bertema moderasi beragama.
 Buka `project.godot`, lalu F5. Setelah memperbarui map atau pose tangan, hentikan sesi
@@ -17,6 +17,31 @@ terukur lewat playtest manusia; tidak ada waktu tunggu minimum yang dipaksakan.
 Area masuk diberi cahaya agar pickup terlihat. Pencahayaan meredup bertahap setelah
 korek ditemukan dan lilin pertama dinyalakan. Lilin menjadi titik cahaya yang bisa
 kembali digunakan selama menjelajah.
+
+## Chapter 2 — Kolam Ingatan
+
+Akhir Chapter 1 kini menawarkan **LANJUT KE CHAPTER 2**. Nyala korek, panas,
+pendinginan, dan profil kontrol dibawa ke area berikutnya; hold yang masih ditekan
+harus dilepas sebelum dipakai lagi. Untuk menguji langsung di editor, buka
+`scenes/chapter2.tscn` lalu F6. Scene ini juga bisa dijalankan sendiri.
+
+Chapter 2 menggunakan **Blood Pool Location** yang sudah diunduh pengguna, dengan
+128 mesh dan susunan ruangan aslinya. Salinan runtime menambahkan collision,
+LOD, dan tekstur maksimal 512 px. Tidak ada pengganti map dari lorong modular.
+Pintu bawaan menjadi interaktif, sementara dua tangga servis menghubungkan tepian
+dan dasar kolam. Akses saluran yang terlalu dalam ditutup; jatuh di luar jalur
+mengembalikan pemain ke pijakan terakhir.
+
+Cari roda katup di lorong servis barat, kembali ke panel ruangan masuk, lalu
+jalankan urutan pompa dari catatan teknisi. Setelah surut, pintu kolam dan tangga
+servis dapat dipakai untuk mencari tiga berkas. Kembalikan berkas ke meja pencatatan,
+cocokkan nama dengan tindakan dalam kesaksiannya, kemudian bawa daftar asli ke
+pintu pemeriksaan di belakang kolam. Darma, Ari, dan Mira merupakan tokoh fiktif
+yang saling menolong tanpa memilih keyakinan orang yang ditolong.
+
+Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
+Jeda menghentikan gerakan tangga, musik, SFX, dan waktu permainan. Nyala korek
+tetap menghitung panas saat memanjat atau membaca, seperti saat berjalan biasa.
 
 ## Kontrol
 
@@ -105,6 +130,8 @@ maksimum 512 px. Zombie mempertahankan rig dan memakai LOD yang dibuat Godot.
 godot --headless --path . --script tools/prepare_assets.gd
 godot --headless --path . --script tools/prepare_assets.gd -- --hands-ghost
 godot --headless --path . --script tools/prepare_assets.gd -- --new-enemies
+godot --headless --path . --script tools/prepare_location.gd
+godot --headless --path . --script tools/bake_location_navigation.gd
 ```
 
 Pembuatan tangan Military memerlukan `.blend` dan hasil ekspor FPS UE Viewer dari
@@ -128,6 +155,8 @@ godot --headless --path . --script tests/viewmodel_test.gd
 godot --headless --path . --script tests/chapter_test.gd
 godot --headless --path . --script tests/ambience_test.gd
 godot --headless --path . --script tests/sfx_test.gd
+godot --headless --path . --script tests/chapter2_test.gd
+godot --headless --path . --script tests/chapter_transition_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.

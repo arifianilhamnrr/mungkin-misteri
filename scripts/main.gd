@@ -85,8 +85,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_apply_chapter_handoff()
 
 func _install_input() -> void:
+	if get_tree().has_meta("controls_installed"):
+		return
+	get_tree().set_meta("controls_installed",true)
 	var keys := {
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
@@ -413,8 +417,18 @@ func _make_exit(position: Vector3) -> void:
 
 func begin_game() -> void:
 	if chapter_finished:
-		get_tree().paused = false
-		get_tree().reload_current_scene()
+		var next_scene := _next_chapter_scene()
+		if next_scene.is_empty():
+			get_tree().paused = false
+			get_tree().reload_current_scene()
+		else:
+			get_tree().set_meta("chapter_handoff", {
+				"target":next_scene,"state":player.lighter.state,
+				"heat":player.lighter.heat_seconds,"cooldown":player.lighter.cooldown_remaining,
+				"extinguished":player.lighter.has_extinguished,
+				"profile":input_profile.kind,"device":input_profile.device_id})
+			get_tree().paused = false
+			get_tree().change_scene_to_file(next_scene)
 		return
 	started = true
 	music.start()
@@ -481,7 +495,6 @@ func _process(delta: float) -> void:
 		hud.set_prompt("lighter", "Lepaskan, lalu tahan lagi")
 	elif current_target != null:
 		var kind: String = current_target.get_meta("kind")
-		var descriptions := {"lighter": "Ambil korek", "book": "Baca catatan", "key": "Ambil kunci", "door": "Buka pintu arsip", "fuse": "Ambil sekring", "fusebox": "Periksa panel listrik", "power_gate": "Periksa pintu listrik", "dial": "Putar angka peti", "chest": "Buka peti kunci"}
 		if kind == "candle":
 			if current_target.get_meta("lit"):
 				hud.set_prompt("interact", "Padamkan lilin")
@@ -490,7 +503,7 @@ func _process(delta: float) -> void:
 			else:
 				hud.set_prompt("lighter", "Tahan untuk menyalakan korek" if lighter.state != 3 else "")
 		else:
-			hud.set_prompt("interact", str(descriptions.get(kind, "Periksa")))
+			hud.set_prompt("interact", _target_description(current_target))
 	elif lighter.state == 1:
 		hud.set_prompt("lighter", "Tahan untuk menyalakan")
 	else:
@@ -718,15 +731,46 @@ func _interact() -> void:
 			else:
 				_finish_chapter()
 
+func _target_description(target: StaticBody3D) -> String:
+	var descriptions := {"lighter":"Ambil korek","book":"Baca catatan","key":"Ambil kunci","door":"Buka pintu arsip","fuse":"Ambil sekring","fusebox":"Periksa panel listrik","power_gate":"Periksa pintu listrik","dial":"Putar angka peti","chest":"Buka peti kunci"}
+	return descriptions.get(str(target.get_meta("kind")),"Periksa")
+
+func _next_chapter_scene() -> String:
+	return "res://scenes/chapter2.tscn"
+
+func _apply_chapter_handoff() -> void:
+	var packet: Dictionary = get_tree().get_meta("chapter_handoff", {})
+	if packet.get("target", "") != scene_file_path:
+		return
+	get_tree().remove_meta("chapter_handoff")
+	player.lighter.acquire()
+	var saved_state: int = packet.get("state",1)
+	player.lighter.state = saved_state if saved_state in [1,2,3] else 1
+	player.lighter.heat_seconds = clampf(packet.get("heat",0),0,40)
+	player.lighter.cooldown_remaining = clampf(packet.get("cooldown",0),0,5)
+	player.lighter.has_extinguished = packet.get("extinguished",false)
+	player.block_hold_until_release = Input.is_action_pressed("lighter")
+	var kind: String = packet.get("profile","keyboard")
+	var device: int = packet.get("device",-1)
+	if device >= 0 and device not in Input.get_connected_joypads():
+		kind = "keyboard"
+		device = -1
+	input_profile._set_profile(kind,device)
+	player._update_flame(0)
+	begin_game()
+
 func _finish_chapter() -> void:
+	_show_chapter_ending("Chapter 1 selesai", "Pintu arsip bawah terbuka.\nDaftar asli masih menunggu di area kolam penampung.\n\nWaktu bermain %d:%02d" % [int(chapter_time)/60,int(chapter_time)%60], "LANJUT KE CHAPTER 2")
+
+func _show_chapter_ending(title: String, body: String, button: String) -> void:
 	chapter_finished = true
 	player.cancel_actions()
 	player.input_enabled = false
 	haptics.stop()
 	hud.note_panel.visible = false
-	hud.menu_title.text = "Chapter 1 selesai"
-	hud.controls_label.text = "Arsip terselamatkan. Nama mereka kembali utuh.\nMereka berbeda keyakinan, tetapi memilih saling melindungi.\n\nWaktu bermain %d:%02d" % [int(chapter_time) / 60, int(chapter_time) % 60]
-	hud.start_button.text = "MAIN LAGI"
+	hud.menu_title.text = title
+	hud.menu_context_text = body
+	hud.start_button.text = button
 	hud.set_playing(false)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

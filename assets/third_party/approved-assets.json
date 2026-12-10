@@ -104,12 +104,13 @@
       "author": "Veterock (https://sketchfab.com/windofglass)",
       "license_declaration_in_glb": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
       "approved": true,
-      "status": "moved_to_project",
+      "status": "active_chapter_2",
       "model_downloaded": true,
       "local_path": "/home/ar/Projects/stone-simulator/assets/third_party/blood_pool__location/blood_pool__location.glb",
       "sha256": "c846736e5ef111d6b4f654fb7c8166debe6760090424eb9498e67978e7a76277",
       "triangles": 448765,
-      "modifications": "None"
+      "modifications": "None",
+      "imported_into_godot": true
     },
     {
       "name": "Bloody Post Apocalyptic sofa",

@@ -35,7 +35,12 @@
   "images": 101,
   "sha256": "c846736e5ef111d6b4f654fb7c8166debe6760090424eb9498e67978e7a76277",
   "status": "moved_to_project",
-  "imported_into_godot": false,
-  "modifications": "None",
-  "moved_at": "2026-12-10T22:40:33+07:00"
+  "imported_into_godot": true,
+  "modifications": "Original GLB unchanged. Runtime copy preserves authored mesh transforms and layout; texture maps capped at 512 px; visual LODs and exact solid collision added. Navigation baked for playable upper floors. Service-ladder and puzzle props are authored in the game scene.",
+  "moved_at": "2026-12-10T22:40:33+07:00",
+  "usage": "Chapter 2 \u2014 Kolam Ingatan",
+  "runtime_files": [
+    "blood_pool.scn",
+    "blood_pool_navigation.res"
+  ]
 }

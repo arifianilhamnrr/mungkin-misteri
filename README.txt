@@ -1,4 +1,4 @@
-RUMAH SINGGAH — CHAPTER 1
+RUMAH SINGGAH — CHAPTERS 1 & 2
 
 Panduan terbaru ada di README.md.
 Buka project.godot dengan Godot 4.7.2 lalu F5.
@@ -12,3 +12,7 @@ Kegagalan nyala acak; lepaskan tombol lalu hold lagi setiap api padam/gagal.
 Alur: sekring gudang barat -> panel masuk -> tiga kesaksian -> kode peti -> arsip.
 Dua jalur melingkar, penampakan acak, Wind + Designed yang naik-turun.
 Lisensi aset dan pengecualian repo publik dijelaskan di README.md.
+
+Chapter 2 memakai Blood Pool Location yang telah diunduh.
+Pilih LANJUT KE CHAPTER 2 setelah ending Chapter 1.
+Tes langsung: buka scenes/chapter2.tscn di Godot lalu F6.

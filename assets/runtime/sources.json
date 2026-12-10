@@ -170,6 +170,21 @@
         "zombie.scn"
       ],
       "modifications": "Skin and animation preserved; generated mesh LODs with lod_bias 0.3; textures capped at 512 px. Runtime file excluded from public Git."
+    },
+    {
+      "source_asset": "blood_pool__location",
+      "source": {
+        "author": "Veterock (https://sketchfab.com/windofglass)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/blood-pool-location-cc522076671a436a990d680d42417aa1",
+        "title": "Blood Pool  Location"
+      },
+      "original_sha256": "c846736e5ef111d6b4f654fb7c8166debe6760090424eb9498e67978e7a76277",
+      "runtime_files": [
+        "blood_pool.scn",
+        "blood_pool_navigation.res"
+      ],
+      "modifications": "All 128 authored meshes and transforms retained. Texture maps capped at 512 px, visual LODs generated, static collision added for solid source surfaces. Navigation for playable upper floors; interactive doors and service-ladder props live in Chapter 2 scene."
     }
   ]
 }
