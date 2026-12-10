@@ -30,11 +30,11 @@ func _build_map() -> void:
 	authored_map = load("res://assets/runtime/blood_pool.scn").instantiate()
 	add_child(authored_map)
 	# The original map remains intact. Its existing doors become interactable.
-	_source_door("Object_252",[],"authored_door",Vector3(-.70,0,17))
-	pump_door = _source_door("Object_250",[],"pump_door",Vector3(-.96,0,-15.3))
-	_source_door("Object_254",[],"authored_door",Vector3(-2.18,0,-.58))
-	_source_door("Object_241",["Object_243"],"authored_door",Vector3(-16.1,-1.1,-35.67))
-	_source_door("Object_246",["Object_248"],"archive_exit",Vector3(-7.39,-1.13,-41.64))
+	_source_door("Object_252",[],"authored_door")
+	pump_door = _source_door("Object_250",[],"pump_door")
+	_source_door("Object_254",[],"authored_door")
+	_source_door("Object_241",["Object_243"],"authored_door")
+	_source_door("Object_246",["Object_248"],"archive_exit")
 	for mesh in authored_map.get_children():
 		if mesh is MeshInstance3D and mesh.get_meta("water",false): water_meshes.append(mesh)
 	region = NavigationRegion3D.new()
@@ -190,12 +190,38 @@ func _record(id: String, floor_pos: Vector3) -> void:
 	record.add_child(visual)
 	_sign("BERKAS",floor_pos+Vector3(0,1.5,-.2),0,17)
 
-func _source_door(id: String, extra: Array, kind: String, hinge_position: Vector3) -> StaticBody3D:
+func _door_latch(visual: MeshInstance3D, extra: Array, bounds: AABB, width_axis: int) -> Vector3:
+	# Some source doors have a separate handle; others include it in the leaf mesh.
+	if not extra.is_empty():
+		var handle: MeshInstance3D = authored_map.get_node(extra[0])
+		return (handle.global_transform*handle.get_aabb()).get_center()
+	var depth_axis := 2 if width_axis == 0 else 0
+	var candidates: Array[Vector3] = []
+	for surface in visual.mesh.get_surface_count():
+		var arrays := visual.mesh.surface_get_arrays(surface)
+		for vertex in arrays[Mesh.ARRAY_VERTEX]:
+			var point: Vector3 = visual.global_transform*vertex
+			var middle_height := point.y > bounds.position.y+bounds.size.y*.30 and point.y < bounds.position.y+bounds.size.y*.70
+			if middle_height and absf(point[depth_axis]-bounds.get_center()[depth_axis]) > bounds.size[depth_axis]*.30:
+				candidates.append(point)
+	assert(not candidates.is_empty(),"No handle geometry found for "+str(visual.name))
+	candidates.sort_custom(func(a: Vector3,b: Vector3): return a[width_axis]<b[width_axis])
+	return candidates[candidates.size()/2]
+
+func _source_door(id: String, extra: Array, kind: String) -> StaticBody3D:
 	var body: StaticBody3D = authored_map.get_node(id+"_Collision")
-	var hinge := Node3D.new()
-	hinge.position = hinge_position
-	add_child(hinge)
 	var visual: MeshInstance3D = authored_map.get_node(id)
+	var bounds: AABB = visual.global_transform*visual.get_aabb()
+	var width_axis := 0 if bounds.size.x>bounds.size.z else 2
+	var handle := _door_latch(visual,extra,bounds,width_axis)
+	var hinge_position := bounds.get_center()
+	hinge_position.y = bounds.position.y
+	# The vertical hinge edge is opposite the latch, independent of map orientation.
+	hinge_position[width_axis] = bounds.position[width_axis] if handle[width_axis]>bounds.get_center()[width_axis] else bounds.end[width_axis]
+	var hinge := Node3D.new()
+	hinge.name = id+"_Hinge"
+	add_child(hinge)
+	hinge.global_position = hinge_position
 	visual.reparent(hinge,true)
 	body.reparent(hinge,true)
 	for name in extra:
@@ -205,6 +231,9 @@ func _source_door(id: String, extra: Array, kind: String, hinge_position: Vector
 		if collider != null: collider.queue_free()
 	body.set_meta("kind",kind)
 	body.set_meta("hinge",hinge)
+	body.set_meta("leaf",visual)
+	body.set_meta("leaf_center",bounds.get_center())
+	body.set_meta("leaf_direction",(bounds.get_center()-hinge_position)*Vector3(1,0,1))
 	body.set_meta("opened",false)
 	body.set_meta("source_mesh",id)
 	return body
@@ -336,7 +365,10 @@ func _open_source_door(door: StaticBody3D) -> void:
 	if door.get_meta("opened"): return
 	door.set_meta("opened",true)
 	var hinge: Node3D = door.get_meta("hinge")
-	create_tween().tween_property(hinge,"rotation:y",PI/2,.4)
+	var positive_swing := Vector3.UP.cross(door.get_meta("leaf_direction"))
+	var towards_player: Vector3 = player.global_position-door.get_meta("leaf_center")
+	var angle := -PI/2 if positive_swing.dot(towards_player)>0 else PI/2
+	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(hinge,"rotation:y",angle,.4)
 
 func _interact() -> void:
 	if climbing: return

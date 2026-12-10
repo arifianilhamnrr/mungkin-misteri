@@ -28,7 +28,8 @@ harus dilepas sebelum dipakai lagi. Untuk menguji langsung di editor, buka
 Chapter 2 menggunakan **Blood Pool Location** yang sudah diunduh pengguna, dengan
 128 mesh dan susunan ruangan aslinya. Salinan runtime menambahkan collision,
 LOD, dan tekstur maksimal 512 px. Tidak ada pengganti map dari lorong modular.
-Pintu bawaan menjadi interaktif, sementara dua tangga servis menghubungkan tepian
+Pintu bawaan menjadi interaktif, berporos di sisi engsel yang berseberangan dengan
+gagang dan membuka menjauhi sisi pemain. Dua tangga servis menghubungkan tepian
 dan dasar kolam. Akses saluran yang terlalu dalam ditutup; jatuh di luar jalur
 mengembalikan pemain ke pijakan terakhir.
 
@@ -157,6 +158,7 @@ godot --headless --path . --script tests/ambience_test.gd
 godot --headless --path . --script tests/sfx_test.gd
 godot --headless --path . --script tests/chapter2_test.gd
 godot --headless --path . --script tests/chapter_transition_test.gd
+godot --headless --path . --script tests/door_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.
