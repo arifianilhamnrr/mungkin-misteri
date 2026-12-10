@@ -48,6 +48,27 @@ bergelombang pelan saat eksplorasi, naik saat ketegangan/penampakan, lalu turun.
 Volume bergerak bertahap dan audio ikut berhenti saat jeda. Rekaman dikonversi
 ke Ogg Vorbis 44,1 kHz untuk mengecilkan ukuran.
 
+## SFX langkah, korek, dan hantu
+
+Rekaman langkah pengguna dipotong menjadi enam hentakan tunggal: tiga kiri dan tiga
+kanan. Suara bergantian dari posisi kaki yang sesuai. Jarak tempuh nyata menentukan
+ritmenya: sekitar 0,58 detik per langkah saat berjalan normal dan 0,27 detik saat
+lari penuh. Volume dan pitch sedikit meningkat saat lari, serta lebih pelan saat
+merayap. Berhenti, tertahan tembok, di udara, membaca, dan jeda tidak menambah langkah.
+
+Klik korek dipotong dari bunyi mekanisnya; bagian sunyi dibuang. Klik hanya dipicu
+ketika percobaan penyalaan benar-benar terjadi, baik berhasil maupun gagal. Hold
+yang dibatalkan dan menahan terus setelah gagal tidak menghasilkan klik tambahan.
+
+Tiga potongan teriakan dipilih acak tanpa pengulangan langsung. Posisi suara mengikuti
+penampakan di dunia, dengan sedikit variasi pitch/volume. Ambience diturunkan selama
+teriakan agar tetap terdengar jelas. Sisa teriakan memudar saat penampakan berakhir.
+Seluruh SFX memakai WAV mono 44,1 kHz, tidak loop; total potongan sekitar 1,4 MB.
+
+File MP3 asli ada di `assets/audio/originals`, potongan di `assets/audio/sfx`.
+Keduanya tetap lokal. Waktu potong dan hash tercatat di `assets/audio/sfx-sources.json`.
+Untuk mengolah ulang tiga rekaman pengguna, jalankan `python tools/prepare_sfx.py`.
+
 ## Aset di repository publik
 
 Aset Creative Commons yang digunakan disertakan sebagai salinan runtime, dengan
@@ -106,6 +127,7 @@ godot --headless --path . --script tests/world_test.gd
 godot --headless --path . --script tests/viewmodel_test.gd
 godot --headless --path . --script tests/chapter_test.gd
 godot --headless --path . --script tests/ambience_test.gd
+godot --headless --path . --script tests/sfx_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.

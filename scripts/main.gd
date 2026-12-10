@@ -461,6 +461,7 @@ func _process(delta: float) -> void:
 	atmosphere.ambient_light_energy = move_toward(atmosphere.ambient_light_energy, ambient_target, delta * 0.018)
 	chapter_time += delta
 	music.haunting = ghost_elapsed >= 0.0
+	music.sfx_duck_db = 4.0 if player.audio.is_ghost_playing() else 0.0
 	music.danger = 0.0
 	for event in haunt_events:
 		if event.enabled and not event.done:
@@ -596,6 +597,7 @@ func _start_haunt(variant: int = 0) -> void:
 	if player.lighter.is_lit():
 		player.lighter.extinguish("presence")
 	haptics.play("ghost")
+	player.audio.play_ghost(ghost.global_position + Vector3(0, 1.1 if variant != 2 else 0.25, 0), variant)
 	_start_ghost_animation(ghost)
 
 func _start_ghost_animation(node: Node) -> void:
@@ -632,9 +634,11 @@ func _advance_ghost(delta: float) -> void:
 		material.albedo_color.a = alpha * 0.82
 	if active_ghost != 2:
 		ghost.position = haunt_origin + player.global_basis.z * minf(ghost_elapsed * 0.10, 0.7)
+	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
 		ghost_elapsed = -1.0
 		ghost.visible = false
+		player.audio.finish_ghost()
 		haunt_cooldown = director.cooldown()
 		player.lighter.set_haunted(false)
 

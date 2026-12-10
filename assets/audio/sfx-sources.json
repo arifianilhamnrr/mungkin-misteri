@@ -1,0 +1,97 @@
+{
+  "sources": [
+    {
+      "role": "footsteps",
+      "original_filename": "soundreality-footsteps-walking-boots-parquet-1-420135.mp3",
+      "sha256": "9571201ebf11a1cc0168003a04299389c0b889e6fa7a5e032b4e2f43af8fc24e",
+      "origin": "User-provided local recording; creator name retained in filename",
+      "redistribution": "Originals and derived audio excluded from public Git repository"
+    },
+    {
+      "role": "lighter",
+      "original_filename": "soundreality-lighter-2-410607.mp3",
+      "sha256": "279221d88796e0f68fd90ad410734ae58f2ec45284f3401610d5510802b737b6",
+      "origin": "User-provided local recording; creator name retained in filename",
+      "redistribution": "Originals and derived audio excluded from public Git repository"
+    },
+    {
+      "role": "scream",
+      "original_filename": "jusatti890-scream-horror-sfx-490909.mp3",
+      "sha256": "a4ea93ef85bb0f0baa136a1cf5d782efb08e37ec6483a8f0ed3d1e6d6f097384",
+      "origin": "User-provided local recording; creator name retained in filename",
+      "redistribution": "Originals and derived audio excluded from public Git repository"
+    }
+  ],
+  "cuts": [
+    {
+      "file": "sfx/step_left_0.wav",
+      "source_role": "footsteps",
+      "start_seconds": 0.23,
+      "end_seconds": 0.66,
+      "gain_db": 0.972
+    },
+    {
+      "file": "sfx/step_right_0.wav",
+      "source_role": "footsteps",
+      "start_seconds": 0.97,
+      "end_seconds": 1.4,
+      "gain_db": 0.362
+    },
+    {
+      "file": "sfx/step_left_1.wav",
+      "source_role": "footsteps",
+      "start_seconds": 3.27,
+      "end_seconds": 3.7,
+      "gain_db": 2.782
+    },
+    {
+      "file": "sfx/step_right_1.wav",
+      "source_role": "footsteps",
+      "start_seconds": 3.99,
+      "end_seconds": 4.42,
+      "gain_db": 3.153
+    },
+    {
+      "file": "sfx/step_left_2.wav",
+      "source_role": "footsteps",
+      "start_seconds": 6.15,
+      "end_seconds": 6.58,
+      "gain_db": -4.648
+    },
+    {
+      "file": "sfx/step_right_2.wav",
+      "source_role": "footsteps",
+      "start_seconds": 6.85,
+      "end_seconds": 7.28,
+      "gain_db": -0.041
+    },
+    {
+      "file": "sfx/lighter_click.wav",
+      "source_role": "lighter",
+      "start_seconds": 0.1,
+      "end_seconds": 0.25,
+      "gain_db": -5.0
+    },
+    {
+      "file": "sfx/ghost_0.wav",
+      "source_role": "scream",
+      "start_seconds": 0.48,
+      "end_seconds": 3.7,
+      "gain_db": -2.711
+    },
+    {
+      "file": "sfx/ghost_1.wav",
+      "source_role": "scream",
+      "start_seconds": 4.2,
+      "end_seconds": 7.65,
+      "gain_db": -3.933
+    },
+    {
+      "file": "sfx/ghost_2.wav",
+      "source_role": "scream",
+      "start_seconds": 9.1,
+      "end_seconds": 14.8,
+      "gain_db": -4.573
+    }
+  ]
+}

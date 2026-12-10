@@ -21,3 +21,5 @@ assets/runtime/evidence_board.scn
 assets/audio/originals/
 assets/audio/*.ogg
 assets/audio/*.ogg.import
+# One-shot cues cut from user-provided recordings stay local as well.
+assets/audio/sfx/

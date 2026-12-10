@@ -6,6 +6,8 @@ signal message_requested(text: String)
 signal haptic_requested(pattern: String)
 
 const Lighter = preload("res://scripts/lighter_state.gd")
+const SFX = preload("res://scripts/sfx.gd")
+var audio
 const STEADY_SPEED := 1.25
 const ANALOG_MAX_SPEED := 2.65
 const FAST_SPEED := 3.3
@@ -55,6 +57,9 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_build_viewmodel()
+	audio = SFX.new()
+	add_child(audio)
+	lighter.strike.connect(audio.play_lighter)
 	lighter.extinguished.connect(_on_extinguished)
 	lighter.strike.connect(_on_strike)
 	lighter.ignited.connect(func(): haptic_requested.emit("ignite"))
@@ -190,6 +195,7 @@ func _physics_process(delta: float) -> void:
 	_sample_lighter_input()
 	if not input_enabled:
 		horizontal_speed = 0.0
+		audio.advance_footsteps(delta, 0.0, is_on_floor(), false)
 		lighter.advance(delta, 0.0)
 		_update_flame(delta)
 		return
@@ -212,6 +218,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var real_velocity := get_real_velocity()
 	horizontal_speed = Vector2(real_velocity.x, real_velocity.z).length()
+	audio.advance_footsteps(delta, horizontal_speed, is_on_floor(), input_enabled)
 	lighter.advance(delta, horizontal_speed)
 	var look := Input.get_vector("look_left", "look_right", "look_up", "look_down", 0.18)
 	rotate_y(-look.x * STICK_LOOK_SPEED * delta)

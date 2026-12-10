@@ -5,6 +5,7 @@ var designed: AudioStreamPlayer
 var elapsed := 0.0
 var danger := 0.0
 var haunting := false
+var sfx_duck_db := 0.0
 var rng := RandomNumberGenerator.new()
 var pulse_period := 11.0
 var phase := 0.0
@@ -32,7 +33,7 @@ func start() -> void:
 			track.play(rng.randf_range(0, minf(track.stream.get_length() * 0.5, 10)))
 func levels() -> Vector2:
 	var swell := (sin(elapsed * TAU / pulse_period + phase) + 1) * 0.5
-	return Vector2(-28 if haunting else -22, -11 if haunting else lerpf(-46, -30, swell) + danger * 8.0)
+	return Vector2((-28 if haunting else -22) - sfx_duck_db * 0.25, (-11 if haunting else lerpf(-46, -30, swell) + danger * 8.0) - sfx_duck_db)
 func _process(delta: float) -> void:
 	elapsed += delta
 	var target := levels()
