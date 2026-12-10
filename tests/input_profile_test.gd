@@ -13,8 +13,7 @@ func _initialize() -> void:
 	check(profile.icon("lighter") == "key_f" and profile.icon("interact") == "key_e", "Keyboard shows only letter assets")
 	profile._set_profile("playstation", 3)
 	check(profile.icon("lighter") == "ps_r2" and profile.icon("interact") == "ps_cross", "PS trigger and cross icons")
-	profile.lighter_binding = "face"
-	check(profile.icon("lighter") == "ps_triangle", "PS alternate face binding has its own icon")
+	check(profile.instruction("lighter") == "R2", "PS ignition uses R2 exclusively")
 	profile._set_profile("xbox", 4)
 	check(profile.icon("lighter") == "xbox_rt" and profile.icon("interact") == "xbox_a", "Xbox trigger and A icons")
 	var noise := InputEventJoypadMotion.new()

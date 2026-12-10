@@ -2,7 +2,6 @@ extends RefCounted
 signal changed
 var kind := "keyboard"
 var device_id := -1
-var lighter_binding := "trigger"
 var touch_available := false
 var last_pad_msec := -1000
 
@@ -17,16 +16,10 @@ func observe(event: InputEvent) -> void:
 		_set_profile("keyboard", -1)
 	elif event is InputEventJoypadButton and event.pressed:
 		_set_pad(event.device)
-		if event.button_index == JOY_BUTTON_Y and lighter_binding != "face":
-			lighter_binding = "face"
-			changed.emit()
 	elif event is InputEventJoypadMotion:
 		var intentional: bool = event.axis_value > 0.18 if event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] else absf(event.axis_value) > 0.28
 		if intentional:
 			_set_pad(event.device)
-			if event.axis == JOY_AXIS_TRIGGER_RIGHT and lighter_binding != "trigger":
-				lighter_binding = "trigger"
-				changed.emit()
 
 func _set_pad(id: int) -> void:
 	last_pad_msec = Time.get_ticks_msec()
@@ -47,7 +40,6 @@ func _set_profile(next: String, id: int) -> void:
 		return
 	kind = next
 	device_id = id
-	lighter_binding = "trigger"
 	changed.emit()
 
 func disconnected(id: int) -> void:
@@ -61,8 +53,6 @@ func icon(action: String) -> String:
 		return "touch"
 	if action == "interact":
 		return "ps_cross" if kind == "playstation" else "xbox_a"
-	if lighter_binding == "face":
-		return "ps_triangle" if kind == "playstation" else "xbox_y"
 	return "ps_r2" if kind == "playstation" else "xbox_rt"
 
 func instruction(action: String) -> String:
@@ -72,6 +62,4 @@ func instruction(action: String) -> String:
 		return "AMBIL" if action == "interact" else "API"
 	if action == "interact":
 		return "tombol silang" if kind == "playstation" else "A"
-	if lighter_binding == "face":
-		return "segitiga" if kind == "playstation" else "Y"
 	return "R2" if kind == "playstation" else "RT"

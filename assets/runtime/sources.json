@@ -24,13 +24,13 @@
         "author": "Mark Peters (https://sketchfab.com/mark-peters)",
         "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
         "source": "https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63",
-        "title": "Zippo Lighter - 4096px²"
+        "title": "Zippo Lighter - 4096px\u00b2"
       },
       "original_sha256": "344354cfc0581f7928c9f600881990495be1e07ef0e4fe5fb63241c873be84af",
       "runtime_files": [
         "lighter.scn"
       ],
-      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed."
+      "modifications": "Textures capped at 512 px; selected meshes extracted and origins repositioned; emission disabled; materials converted as needed. Grip origin moved to body base; WickAnchor derived from cotton wick geometry."
     },
     {
       "source_asset": "lowpoly_candle",
@@ -130,6 +130,46 @@
         "ghost.scn"
       ],
       "modifications": "Skeleton and animation preserved; scale normalized using bone poses and skinned bounds corrected. Textures reduced to 512 px. Runtime material opacity and tint animate the apparition."
+    },
+    {
+      "source_asset": "military_survivalist",
+      "source": {
+        "author": "Slayver",
+        "source": "https://cubebrush.co/slayver/products/digzoa/survivalist",
+        "license": "Cubebrush Basic; local-only standalone assets"
+      },
+      "runtime_files": [
+        "military_right.scn",
+        "military_left.scn",
+        "military_character.scn"
+      ],
+      "modifications": "Posed FPS grip and bent arms; finger skeleton retained; textures capped at 512; full character also converted. Runtime files excluded from public Git."
+    },
+    {
+      "source_asset": "dead_body_from_resident_evil_orc",
+      "source": {
+        "author": "aria-scorpion (https://sketchfab.com/aria-scorpion)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/dead-body-from-resident-evil-orc-b694b49dc1ec461db20f2eca1d15674a",
+        "title": "dead body from resident evil ORC"
+      },
+      "runtime_files": [
+        "resident_body.scn"
+      ],
+      "modifications": "Origin centered at floor; textures capped at 512 px. Appears prone without skeletal animation."
+    },
+    {
+      "source_asset": "zombie",
+      "source": {
+        "author": "David Glynch (https://sketchfab.com/yaveselyigolovastic)",
+        "license": "SKETCHFAB Standard (https://sketchfab.com/licenses)",
+        "source": "https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c",
+        "title": "Zombie"
+      },
+      "runtime_files": [
+        "zombie.scn"
+      ],
+      "modifications": "Skin and animation preserved; generated mesh LODs with lod_bias 0.3; textures capped at 512 px. Runtime file excluded from public Git."
     }
   ]
 }

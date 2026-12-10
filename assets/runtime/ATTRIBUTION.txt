@@ -64,3 +64,19 @@ https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a41
 CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 Runtime files: ghost.scn
 Modifications: Skeleton and animation preserved; scale normalized using bone poses and skinned bounds corrected. Textures reduced to 512 px. Runtime material opacity and tint animate the apparition.
+
+Military Survivalist — Slayver
+https://cubebrush.co/slayver/products/digzoa/survivalist
+Cubebrush Basic personal/non-commercial license. Standalone files remain local.
+Runtime: military_right.scn, military_left.scn, military_character.scn
+Changes: FPS finger/arm poses; skeletal wrist attachment; textures capped at 512 px.
+
+Dead body from Resident Evil ORC — aria-scorpion
+https://sketchfab.com/3d-models/dead-body-from-resident-evil-orc-b694b49dc1ec461db20f2eca1d15674a
+CC BY 4.0 as declared by source.
+Runtime: resident_body.scn. Changes: floor origin and reduced textures; prone apparition.
+
+Zombie — David Glynch
+https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c
+Sketchfab Standard. Standalone file remains local.
+Runtime: zombie.scn. Changes: rig retained, generated LODs, 512 px textures.

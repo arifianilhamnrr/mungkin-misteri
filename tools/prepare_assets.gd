@@ -10,6 +10,36 @@ func _initialize() -> void:
 
 func _prepare() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
+	if "--new-enemies" in OS.get_cmdline_user_args():
+		var body := _read_glb("dead_body_from_resident_evil_orc")
+		_save_model(body, "resident_body")
+		body.free()
+		_prepare_ghost("zombie", "zombie")
+		quit(0)
+		return
+	if "--military" in OS.get_cmdline_user_args():
+		for id in ["right", "left", "character"]:
+			var doc := GLTFDocument.new()
+			var state := GLTFState.new()
+			assert(doc.append_from_file("res://assets/third_party/military_survivalist/" + id + ".glb", state) == OK)
+			var model := doc.generate_scene(state)
+			root.add_child(model)
+			var meshes: Array[MeshInstance3D] = []
+			_collect_meshes(model, meshes)
+			for mesh in meshes:
+				mesh.custom_aabb = AABB(Vector3(-2, -2, -2), Vector3(4, 4, 4))
+				mesh.mesh = mesh.mesh.duplicate()
+				for surface in mesh.mesh.get_surface_count():
+					var material := _optimized_material(mesh.get_active_material(surface))
+					mesh.mesh.surface_set_material(surface, material)
+					mesh.set_surface_override_material(surface, null)
+			for child in model.get_children():
+				_own_children(child, model)
+			model.set_meta("dimensions", Vector3.ONE)
+			_store(model, "military_" + id)
+			model.free()
+		quit(0)
+		return
 	if "--lighter-only" in OS.get_cmdline_user_args():
 		var lighter_source := _read_glb("zippo_lighter_-_4096px2")
 		_save_model(lighter_source, "lighter")
@@ -60,10 +90,10 @@ func _prepare() -> void:
 	print("PREPARED: runtime models; all texture dimensions capped at 512 px.")
 	quit(0)
 
-func _read_glb(id: String) -> Node3D:
+func _read_glb(id: String, filename: String = "") -> Node3D:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
-	var path := "res://assets/third_party/%s/%s.glb" % [id, id]
+	var path := "res://assets/third_party/%s/%s" % [id, id + ".glb" if filename.is_empty() else filename]
 	var result := doc.append_from_file(path, state)
 	if result != OK:
 		push_error("Cannot load %s: %s" % [path, result])
@@ -114,12 +144,12 @@ func _optimized_material(original: Material) -> Material:
 func _copy_piece(original: MeshInstance3D) -> MeshInstance3D:
 	var piece := MeshInstance3D.new()
 	piece.name = str(original.name)
-	piece.mesh = original.mesh
+	piece.mesh = original.mesh.duplicate()
 	if "wall_02_0" in str(original.name).to_lower():
 		piece.mesh = _wall_without_floor(original)
 	piece.transform = Transform3D(original.global_basis, Vector3.ZERO)
 	for i in piece.mesh.get_surface_count():
-		piece.set_surface_override_material(i, _optimized_material(original.get_active_material(i)))
+		piece.mesh.surface_set_material(i, _optimized_material(original.get_active_material(i)))
 	return piece
 
 func _wall_without_floor(original: MeshInstance3D) -> ArrayMesh:
@@ -290,8 +320,8 @@ func _prepare_hands() -> void:
 		model.free()
 	human.free()
 
-func _prepare_ghost() -> void:
-	var original := _read_glb("zombie_monster_slasher_necromorph")
+func _prepare_ghost(source_id: String = "zombie_monster_slasher_necromorph", output_id: String = "ghost", filename: String = "") -> void:
+	var original := _read_glb(source_id, filename)
 	var model := Node3D.new()
 	model.name = "Apparition"
 	root.add_child(model)
@@ -301,11 +331,23 @@ func _prepare_ghost() -> void:
 	var bounds := AABB()
 	var initialized := false
 	for piece in pieces:
+		piece.mesh = piece.mesh.duplicate()
 		var box: AABB = piece.global_transform * piece.get_aabb()
 		bounds = bounds.merge(box) if initialized else box
 		initialized = true
 		for surface in piece.mesh.get_surface_count():
-			piece.set_surface_override_material(surface, _optimized_material(piece.get_active_material(surface)))
+			var material := _optimized_material(piece.get_active_material(surface))
+			piece.mesh.surface_set_material(surface, material)
+			piece.set_surface_override_material(surface, null)
+		if source_id == "zombie":
+			var importer := ImporterMesh.new()
+			for surface in piece.mesh.get_surface_count():
+				var arrays := piece.mesh.surface_get_arrays(surface)
+				var flags: int = piece.mesh.surface_get_format(surface)
+				importer.add_surface(piece.mesh.surface_get_primitive_type(surface), arrays, [], {}, piece.mesh.surface_get_material(surface), "", flags)
+			importer.generate_lods(25, 60, [])
+			piece.mesh = importer.get_mesh()
+			piece.lod_bias = 0.3
 	# Skinning uses meter-sized bone poses even though the bind mesh AABB is
 	# centimeter-scaled. Normalize from the skeleton, not the bind mesh.
 	var skeletons: Array[Skeleton3D] = []
@@ -324,7 +366,7 @@ func _prepare_ghost() -> void:
 	original.position -= Vector3(bounds.get_center().x, bounds.position.y, bounds.get_center().z)
 	_own_children(original, model)
 	model.set_meta("dimensions", bounds.size)
-	_store(model, "ghost")
+	_store(model, output_id)
 	model.free()
 
 func _own_children(node: Node, owner_node: Node) -> void:

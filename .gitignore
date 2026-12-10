@@ -17,3 +17,7 @@ assets/third_party/military_survivalist/converted/
 assets/runtime/military_*.scn
 assets/runtime/zombie.scn
 assets/runtime/evidence_board.scn
+# User-provided Epidemic Sound tracks stay local.
+assets/audio/originals/
+assets/audio/*.ogg
+assets/audio/*.ogg.import

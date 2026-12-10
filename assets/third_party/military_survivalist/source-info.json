@@ -6,5 +6,10 @@
   "sha256": "6cd3b15d1d0333be7279621a9f997e0a8010366c47d9a1a181aa26d5b79157ed",
   "engine": "Unreal Engine 4.18",
   "license": "Cubebrush Basic license \u2014 personal / non-commercial use; see source product terms.",
-  "status": "source_moved_to_project; conversion_pending"
+  "status": "active_local_fps_character",
+  "blend": {
+    "filename": "Military_Survivalist.blend",
+    "sha256": "c8ed075454118fe29ea9863b57ace6e799aa7bd4cbd8ee6b30689f8c8be2e4bc"
+  },
+  "modifications": "Dedicated FPS arms exported with skinning and individual finger joints; grip and support poses authored in Blender; wrist prop attachment; native full character exported separately; runtime textures capped at 512 px. Standalone character files excluded from public Git repository."
 }

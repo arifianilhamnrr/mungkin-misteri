@@ -1,0 +1,113 @@
+# Rumah Singgah — Chapter 1
+
+Proyek horor first person Godot 4.7.2 untuk tugas kuliah bertema moderasi beragama.
+Buka `project.godot`, lalu F5. Setelah memperbarui map atau pose tangan, hentikan sesi
+sebelumnya dengan F8 dan jalankan lagi: objek dibuat ketika scene dimulai.
+
+## Permainan
+
+Dua jalur melingkar menghubungkan gudang barat, ruang saksi, arsip timur, ruang penjaga,
+ruang pengelola, dan pintu arsip bawah. Cari sekring, kembali ke panel, temukan tiga
+kesaksian, pecahkan kode peti, dan bawa kunci ke pintu akhir. Catatan berisi petunjuk
+rute dan kisah orang berbeda keyakinan yang saling melindungi.
+
+Target durasi 5–10 menit, tergantung eksplorasi dan membaca. Durasi tersebut belum
+terukur lewat playtest manusia; tidak ada waktu tunggu minimum yang dipaksakan.
+
+Area masuk diberi cahaya agar pickup terlihat. Pencahayaan meredup bertahap setelah
+korek ditemukan dan lilin pertama dinyalakan. Lilin menjadi titik cahaya yang bisa
+kembali digunakan selama menjelajah.
+
+## Kontrol
+
+| Perangkat | Bergerak / melihat | Interaksi | Korek | Jeda |
+|---|---|---|---|---|
+| Keyboard | WASD / mouse | E | Tahan F | Esc |
+| PlayStation | Analog kiri / kanan | Cross | Tahan R2 | Options |
+| Xbox | Analog kiri / kanan | A | Tahan RT | Menu |
+| Android | Joystick / geser | AMBIL | Tahan API | Tombol jeda |
+
+Segitiga/Y tidak menyalakan korek. Petunjuk otomatis mengikuti perangkat terakhir.
+Penyalaan memiliki kegagalan acak: normal 12%, saat penampakan 68%. Setiap kegagalan
+atau api padam memerlukan pelepasan tombol dan hold baru. Hold normal 0,85 detik,
+saat penampakan 1,35 detik. Bergerak cepat memadamkan api. Batas panas 40 detik dan
+jeda pendinginan 5 detik; timer baru muncul setelah api pertama padam.
+
+Rumble standar dikirim ke stik aktif saat percikan, api menyala, penampakan, dan
+kepanasan. Belum diuji pada stik fisik; tidak menggunakan adaptive trigger.
+
+## Penampakan dan audio
+
+Setiap permainan memilih 4–6 lokasi potensial dari tujuh kandidat di kedua jalur.
+Jenis hantu tidak langsung berulang, delay 0,7–2,1 detik, durasi 4,8–8,5 detik,
+dan jeda antarkemunculan 24–44 detik. Ini penampakan dengan gerak sederhana,
+belum AI mengejar. Model Resident Evil merupakan tubuh tergeletak tanpa rig.
+
+Dua rekaman pengguna menjadi ambience berulang: Wind sebagai latar; Designed
+bergelombang pelan saat eksplorasi, naik saat ketegangan/penampakan, lalu turun.
+Volume bergerak bertahap dan audio ikut berhenti saat jeda. Rekaman dikonversi
+ke Ogg Vorbis 44,1 kHz untuk mengecilkan ukuran.
+
+## Aset di repository publik
+
+Aset Creative Commons yang digunakan disertakan sebagai salinan runtime, dengan
+sumber dan perubahan di `assets/runtime/ATTRIBUTION.txt` dan `sources.json`.
+Lisensi tiap aset tetap berlaku, termasuk batas nonkomersial/ShareAlike pada aset
+tertentu. Lisensi aset bukan lisensi kode seluruh proyek.
+
+Paket asli, Military Survivalist (Slayver/Cubebrush), zombie berlisensi Standard,
+evidence board, dan rekaman Epidemic Sound tidak dibagikan sebagai file terpisah
+di repo publik. File tersebut tetap tersimpan di proyek lokal pemilik. Repo bisa
+dijalankan tanpa paket itu: tangan scan cadangan dan model slasher digunakan,
+dan ambience kosong dilewati tanpa error.
+
+Untuk mendapatkan tampilan/audio lengkap, pasang aset dengan hak penggunaan sendiri:
+
+- Military Survivalist: https://cubebrush.co/slayver/products/digzoa/survivalist
+- Zombie: https://sketchfab.com/3d-models/zombie-6ff73b06cf63405d9557720c78cf5e0c
+- Audio: cocokkan rekaman dengan `assets/audio/sources.json`; taruh hasil konversi
+  di `assets/audio/wind.ogg` dan `assets/audio/designed.ogg`.
+
+Rig FPS lokal memiliki ruas jari, pose genggaman, dan lengan yang ditekuk. Korek
+ukuran asli berdiri tanpa rotasi tambahan, terikat pada pergelangan. Api berada
+pada `WickAnchor` yang dihitung dari geometri sumbu, bukan tinggi tutup korek.
+Karakter lengkap juga sudah dikonversi sebagai sumber lokal; kamera menggunakan
+lengan FPS, sehingga seluruh tubuh tidak dirender di depan kamera.
+
+## Mengolah ulang sumber lokal
+
+Paket asli berada di `assets/third_party/<nama_aset>/`. Folder ini memakai
+`.gdignore` agar paket besar tidak ikut diimpor otomatis. Semua tekstur runtime
+maksimum 512 px. Zombie mempertahankan rig dan memakai LOD yang dibuat Godot.
+
+```sh
+godot --headless --path . --script tools/prepare_assets.gd
+godot --headless --path . --script tools/prepare_assets.gd -- --hands-ghost
+godot --headless --path . --script tools/prepare_assets.gd -- --new-enemies
+```
+
+Pembuatan tangan Military memerlukan `.blend` dan hasil ekspor FPS UE Viewer dari
+arsip Unreal milik pengguna. UE Viewer resmi: https://www.gildor.org/en/projects/umodel
+Ekspor `SK_Military_FPS_Survivalist_1` dengan opsi `-gltf -png -export -game=ue4.18`,
+`-path=.../unreal/Military/Content`, dan `-out=.../military_survivalist/converted`.
+Kemudian:
+
+```sh
+blender --background --factory-startup --disable-autoexec --python tools/prepare_military.py
+godot --headless --path . --script tools/prepare_assets.gd -- --military
+```
+
+## Pemeriksaan
+
+```sh
+godot --headless --path . --script tests/lighter_test.gd
+godot --headless --path . --script tests/input_profile_test.gd
+godot --headless --path . --script tests/world_test.gd
+godot --headless --path . --script tests/viewmodel_test.gd
+godot --headless --path . --script tests/chapter_test.gd
+godot --headless --path . --script tests/ambience_test.gd
+```
+
+Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.
+Target laptop/Android memakai Compatibility. APK Android, performa GPU perangkat
+nyata, getaran stik fisik, dan evaluasi audio melalui speaker belum diuji langsung.

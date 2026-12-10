@@ -21,6 +21,9 @@ var hold_track: ColorRect
 var hold_fill: ColorRect
 var touch
 var note_panel: Control
+var note_title: Label
+var note_body: Label
+var note_scroll: ScrollContainer
 var toast_remaining := 0.0
 var touch_enabled := false
 var icon_cache: Dictionary = {}
@@ -195,9 +198,10 @@ func _build_menu(canvas: Control) -> void:
 
 func _build_note(canvas: Control) -> void:
 	note_panel = PanelContainer.new()
-	note_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	note_panel.position = Vector2(-350, -170)
-	note_panel.size = Vector2(700, 340)
+	note_panel.anchor_left = 0.12
+	note_panel.anchor_right = 0.88
+	note_panel.anchor_top = 0.10
+	note_panel.anchor_bottom = 0.90
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(0.12, 0.105, 0.08)
 	style.content_margin_left = 30
@@ -209,16 +213,28 @@ func _build_note(canvas: Control) -> void:
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 18)
 	note_panel.add_child(stack)
-	stack.add_child(_label("CATATAN PENGELOLA", 23, Color(0.88, 0.78, 0.61)))
+	note_title = _label("CATATAN PENGELOLA", 23, Color(0.88, 0.78, 0.61))
+	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stack.add_child(note_title)
 	var body := _label("Mereka datang dengan keyakinan yang berbeda. Ketika api membesar, mereka saling membangunkan dan membuka kamar satu per satu.\n\nSeseorang telah menghapus nama orang yang terakhir kembali ke dalam bangunan.", 20, Color(0.85, 0.80, 0.69))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.x = 630
-	stack.add_child(body)
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note_body = body
+	note_scroll = ScrollContainer.new()
+	note_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	note_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	stack.add_child(note_scroll)
+	note_scroll.add_child(body)
 	var close := Button.new()
 	close.text = "Tutup"
 	close.pressed.connect(func(): interact_requested.emit())
 	stack.add_child(close)
 	note_panel.visible = false
+
+func show_note(title: String, body: String) -> void:
+	note_title.text = title
+	note_body.text = body
+	note_scroll.scroll_vertical = 0
 
 func set_playing(playing: bool) -> void:
 	menu.visible = not playing
@@ -239,6 +255,8 @@ func update_lighter(lighter, _speed: float) -> void:
 	hold_fill.size.x = 180.0 * lighter.ignition_progress()
 
 func _process(delta: float) -> void:
+	if note_panel.visible:
+		note_scroll.scroll_vertical += roundi(Input.get_axis("look_up", "look_down") * 360.0 * delta)
 	if not get_tree().paused:
 		toast_remaining = maxf(0.0, toast_remaining - delta)
 		if toast_remaining <= 0.0:

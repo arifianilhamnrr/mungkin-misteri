@@ -4,6 +4,13 @@ const Player = preload("res://scripts/player.gd")
 const HUD = preload("res://scripts/hud.gd")
 const InputProfile = preload("res://scripts/input_profile.gd")
 const Haptics = preload("res://scripts/haptics.gd")
+const Music = preload("res://scripts/music.gd")
+const Director = preload("res://scripts/encounter_director.gd")
+var music
+var director = Director.new()
+var haunt_enabled := true
+var haunt_delay := -1.0
+var haunt_duration := GHOST_DURATION
 var input_profile = InputProfile.new()
 var haptics
 var ghost: Node3D
@@ -22,6 +29,22 @@ var wall_material: Material
 var furniture_material: StandardMaterial3D
 var current_target: StaticBody3D
 var lit_candles := 0
+const Chapter = preload("res://scripts/chapter.gd")
+var chapter = Chapter.new()
+var chapter_time := 0.0
+var chapter_finished := false
+var power_gate: StaticBody3D
+var north_gate: StaticBody3D
+var fuse_pickup: StaticBody3D
+var archive_chest: StaticBody3D
+var ghost_variants: Array[Node3D] = []
+var haunt_events: Array[Dictionary] = []
+var haunt_cooldown := 0.0
+var haunt_origin := Vector3.ZERO
+var active_ghost := 0
+var emergency_lights: Array[OmniLight3D] = []
+var atmosphere: Environment
+var first_candle_lit := false
 
 func _ready() -> void:
 	input_profile.touch_available = DisplayServer.is_touchscreen_available() or "--touch-test" in OS.get_cmdline_user_args()
@@ -48,6 +71,8 @@ func _ready() -> void:
 	input_profile.changed.connect(_on_profile_changed)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	player.haptic_requested.connect(haptics.play)
+	music = Music.new()
+	add_child(music)
 	_make_ghost()
 	hud.start_requested.connect(begin_game)
 	hud.interact_requested.connect(_interact)
@@ -90,11 +115,11 @@ func _install_input() -> void:
 		event.axis = axes[action][0]
 		event.axis_value = axes[action][1]
 		InputMap.action_add_event(action, event)
-	for action in {"interact": JOY_BUTTON_A, "lighter": JOY_BUTTON_Y,
+	for action in {"interact": JOY_BUTTON_A,
 		"move_fast": JOY_BUTTON_LEFT_STICK, "pause_game": JOY_BUTTON_START}:
 		var event := InputEventJoypadButton.new()
 		event.device = -1
-		event.button_index = {"interact": JOY_BUTTON_A, "lighter": JOY_BUTTON_Y,
+		event.button_index = {"interact": JOY_BUTTON_A,
 			"move_fast": JOY_BUTTON_LEFT_STICK, "pause_game": JOY_BUTTON_START}[action]
 		InputMap.action_add_event(action, event)
 
@@ -111,19 +136,35 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.001, 0.002, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.13, 0.18, 0.26)
-	env.ambient_light_energy = 0.025
+	env.ambient_light_energy = 0.10
+	atmosphere = env
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	world.environment = env
 	add_child(world)
 
 func _build_map() -> void:
-	for y in range(11):
+	# Two rings linked through the landing. Grid cells are two meters wide.
+	for y in range(12):
 		cells[Vector2i(0, y)] = true
-	for room_y in [2, 5, 8]:
-		var side := 1 if room_y == 5 else -1
-		for x in [side, side * 2]:
-			for y in [room_y, room_y + 1]:
+	for y in range(3, 12):
+		cells[Vector2i(-6, y)] = true
+	for y in [3, 11]:
+		for x in range(-6, 1):
+			cells[Vector2i(x, y)] = true
+	for y in range(8, 19):
+		for x in [0, 6]:
+			cells[Vector2i(x, y)] = true
+	for y in [8, 18]:
+		for x in range(7):
+			cells[Vector2i(x, y)] = true
+	# Furnished alcoves and rooms reached from different sides of each ring.
+	for corner in [Vector2i(-2, 2), Vector2i(-5, 5), Vector2i(-2, 8), Vector2i(4, 10), Vector2i(4, 16)]:
+		for x in range(corner.x, corner.x + 2):
+			for y in range(corner.y, corner.y + 2):
 				cells[Vector2i(x, y)] = true
+	# Access to west rooms and the archive landing.
+	cells[Vector2i(-5, 5)] = true
+	cells[Vector2i(-1, 9)] = true
 	for cell in cells:
 		var center := Vector3(cell.x * 2, 0, -cell.y * 2)
 		var floor_model := _visual_exact("floor", Vector3(2, 0.16, 2))
@@ -134,12 +175,9 @@ func _build_map() -> void:
 		for step in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var neighbor: Vector2i = cell + step
 			var boundary := not cells.has(neighbor)
-			# Side rooms have a single doorway rather than a full open wall.
-			if cells.has(neighbor) and cell.x == 0 and step.x != 0:
-				boundary = cell.y in [2, 5, 8]
 			if not boundary:
 				continue
-			if cell == Vector2i(0, 10) and step == Vector2i(0, 1):
+			if cell == Vector2i(0, 18) and step == Vector2i(0, 1):
 				_make_exit(center + Vector3(0, 0, -1))
 				continue
 			var position := center + Vector3(step.x, 1.5, -step.y)
@@ -148,40 +186,109 @@ func _build_map() -> void:
 	# A faint entrance glow helps locate the pickup, without lighting the corridor.
 	var entrance_glow := OmniLight3D.new()
 	entrance_glow.position = Vector3(0, 2.25, 0.8)
-	entrance_glow.light_color = Color(0.30, 0.40, 0.56)
-	entrance_glow.light_energy = 0.14
-	entrance_glow.omni_range = 2.6
+	entrance_glow.light_color = Color(0.50, 0.62, 0.78)
+	entrance_glow.light_energy = 2.2
+	entrance_glow.omni_range = 5.5
 	entrance_glow.omni_attenuation = 1.4
 	add_child(entrance_glow)
+	var table_glow := OmniLight3D.new()
+	table_glow.position = Vector3(0.15, 1.7, -0.8)
+	table_glow.light_color = Color(0.7, 0.76, 0.85)
+	table_glow.light_energy = 0.8
+	table_glow.omni_range = 3.0
+	add_child(table_glow)
 	_table(Vector3(0.32, 0, -0.95), Vector3(0.95, 0.82, 0.52))
 	lighter_pickup = _interactable("lighter", Vector3(0.25, 0.99, -0.95), Vector3(0.33, 0.30, 0.35))
 	var pickup_model := _visual_width("lighter", 0.18)
 	pickup_model.position = Vector3(0, -0.10, 0)
 	lighter_pickup.add_child(pickup_model)
-	# Unlit safe spots. These become light sources only after player ignition.
-	for location in [Vector3(-2.8, 0, -6.5), Vector3(3.0, 0, -12.3), Vector3(-2.8, 0, -18)]:
+	# The first reading spot stays near the pickup; later rooms require exploration.
+	for location in [Vector3(-2.8, 0, -6.5), Vector3(-9, 0, -10.5), Vector3(-2.8, 0, -18), Vector3(9, 0, -20.5), Vector3(9, 0, -33)]:
 		_table(location, Vector3(1.2, 0.78, 0.65))
 		_make_candle(location + Vector3(0.30, 0.80, 0))
-	var book := _interactable("book", Vector3(-3.0, 0.91, -6.5), Vector3(0.65, 0.25, 0.50))
-	var book_model := _visual_width("book_open", 0.58)
-	book_model.position.y = -0.11
-	book.add_child(book_model)
-	var key := _interactable("key", Vector3(2.7, 0.88, -12.3), Vector3(0.4, 0.22, 0.3))
-	var key_model := _visual_width("key", 0.22)
-	var key_dimensions: Vector3 = key_model.get_meta("dimensions")
-	key_model.scale *= key_dimensions.x / key_dimensions.y
-	key_model.rotation.x = PI / 2.0
-	key_model.position.y = -0.035
-	key.add_child(key_model)
-	for location in [Vector3(-4, 0, -4.7), Vector3(4, 0, -10.5), Vector3(-4, 0, -16.5)]:
-		var cabinet := _visual_exact("cabinet", Vector3(1.05, 0.9, 0.48))
+	_make_book("ledger", Vector3(-3.0, 0.91, -6.5))
+	_make_book("witness_0", Vector3(-9.3, 0.91, -10.5))
+	_make_book("witness_1", Vector3(8.7, 0.91, -20.5))
+	_make_book("witness_2", Vector3(8.7, 0.91, -33))
+	_table(Vector3(-12, 0, -20), Vector3(1.1, 0.8, 0.55))
+	fuse_pickup = _interactable("fuse", Vector3(-12, 1.0, -20), Vector3(0.35, 0.25, 0.3))
+	var fuse_mesh := MeshInstance3D.new()
+	var fuse_shape := CylinderMesh.new()
+	fuse_shape.top_radius = 0.025
+	fuse_shape.bottom_radius = 0.025
+	fuse_shape.height = 0.15
+	fuse_mesh.mesh = fuse_shape
+	fuse_mesh.material_override = furniture_material
+	fuse_mesh.rotation.z = PI / 2
+	fuse_pickup.add_child(fuse_mesh)
+	var box := _interactable("fusebox", Vector3(-0.85, 1.2, -2.7), Vector3(0.18, 0.65, 0.5))
+	var box_visual := _visual_exact("cabinet", Vector3(0.18, 0.65, 0.5))
+	box_visual.position.y = -0.325
+	box.add_child(box_visual)
+	_sign("PANEL LAMPU • SEKRING GUDANG BARAT", Vector3(-0.72, 1.75, -2.7), PI / 2, 14)
+	# Power latch blocks the eastern ring until the player returns to the entrance.
+	power_gate = _interactable("power_gate", Vector3(1.0, 1.2, -16), Vector3(0.15, 2.4, 2.0))
+	var gate := _visual_exact("door", Vector3(2, 2.4, 0.15))
+	gate.rotation.y = PI / 2
+	gate.position.y = -1.2
+	power_gate.add_child(gate)
+	north_gate = _interactable("power_gate", Vector3(0, 1.2, -23), Vector3(2, 2.4, 0.15))
+	var north_visual := _visual_exact("door", Vector3(2, 2.4, 0.15))
+	north_visual.position.y = -1.2
+	north_gate.add_child(north_visual)
+	_sign("ARSIP TIMUR • KUNCI LISTRIK", Vector3(0.85, 2.6, -16), -PI / 2, 17)
+	# Three physical dials: each testimony supplies one digit and its position.
+	archive_chest = _interactable("chest", Vector3(-3, 0.9, -18), Vector3(0.60, 0.18, 0.50))
+	var chest := _visual_width("crate", 0.65)
+	chest.position.y = -0.1
+	archive_chest.add_child(chest)
+	for i in 3:
+		var dial := _interactable("dial", Vector3(-3.22 + i * 0.22, 1.05, -17.7), Vector3(0.19, 0.17, 0.12))
+		dial.set_meta("index", i)
+		var label := Label3D.new()
+		label.name = "Digit"
+		label.text = "0"
+		label.font_size = 48
+		label.pixel_size = 0.002
+		label.no_depth_test = false
+		dial.add_child(label)
+	_sign("PETI KUNCI • URUTAN KESAKSIAN", Vector3(-3, 1.6, -18.3), 0, 17)
+	for location in [Vector3(-12, 0, -8), Vector3(12, 0, -22), Vector3(0, 0, -30)]:
+		var light := OmniLight3D.new()
+		light.position = location + Vector3(0, 2.6, 0)
+		light.light_color = Color(0.35, 0.45, 0.30)
+		light.light_energy = 0.065
+		light.omni_range = 2.0
+		light.visible = false
+		add_child(light)
+		emergency_lights.append(light)
+	_sign("GUDANG BARAT ←", Vector3(0, 2.3, -5), 0)
+	_sign("RUANG SAKSI", Vector3(-12, 2.3, -10.8), PI / 2)
+	_sign("ARSIP TIMUR →", Vector3(0, 2.3, -15), 0)
+	_sign("RUANG PENJAGA", Vector3(12, 2.3, -32.8), -PI / 2)
+	# Furniture occupies alcove edges, never the two meter circulation route.
+	for location in [Vector3(-9, 0, -11.7), Vector3(9, 0, -21.7), Vector3(9, 0, -34.7)]:
+		var cabinet := _visual_exact("cabinet", Vector3(1.05, 0.9, 0.40))
 		cabinet.position = location
 		add_child(cabinet)
-		_collider_box(location + Vector3(0, 0.45, 0), Vector3(1.05, 0.9, 0.48))
-	var crate := _visual_width("crate", 0.65)
-	crate.position = Vector3(0.55, 0, -9.8)
-	add_child(crate)
-	_collider_box(crate.position + Vector3(0, 0.23, 0), Vector3(0.65, 0.46, 0.55))
+		_collider_box(location + Vector3(0, 0.45, 0), Vector3(1.05, 0.9, 0.40))
+
+func _make_book(id: String, location: Vector3) -> void:
+	var book := _interactable("book", location, Vector3(0.55, 0.22, 0.45))
+	book.set_meta("note_id", id)
+	var visual := _visual_width("book_open", 0.5)
+	visual.position.y = -0.11
+	book.add_child(visual)
+
+func _sign(text: String, location: Vector3, yaw: float = 0.0, font: int = 24) -> void:
+	var sign := Label3D.new()
+	sign.text = text
+	sign.position = location
+	sign.rotation.y = yaw
+	sign.font_size = font
+	sign.pixel_size = 0.003
+	sign.modulate = Color(0.58, 0.55, 0.44)
+	add_child(sign)
 
 func _source_material(id: String) -> Material:
 	var model = load("res://assets/runtime/" + id + ".scn").instantiate()
@@ -305,7 +412,12 @@ func _make_exit(position: Vector3) -> void:
 	add_child(sign)
 
 func begin_game() -> void:
+	if chapter_finished:
+		get_tree().paused = false
+		get_tree().reload_current_scene()
+		return
 	started = true
+	music.start()
 	get_tree().paused = false
 	player.input_enabled = true
 	hud.set_playing(true)
@@ -313,6 +425,8 @@ func begin_game() -> void:
 	_on_profile_changed()
 
 func _toggle_pause() -> void:
+	if chapter_finished:
+		return
 	if hud.note_panel.visible:
 		hud.note_panel.visible = false
 		player.input_enabled = true
@@ -343,6 +457,14 @@ func _process(delta: float) -> void:
 	player.touch_move = hud.touch.move_vector if hud.touch_enabled else Vector2.ZERO
 	player.touch_look += hud.touch.look_delta
 	hud.touch.look_delta = Vector2.ZERO
+	var ambient_target := 0.025 if first_candle_lit else (0.055 if player.lighter.state != 0 else 0.10)
+	atmosphere.ambient_light_energy = move_toward(atmosphere.ambient_light_energy, ambient_target, delta * 0.018)
+	chapter_time += delta
+	music.haunting = ghost_elapsed >= 0.0
+	music.danger = 0.0
+	for event in haunt_events:
+		if event.enabled and not event.done:
+			music.danger = maxf(music.danger, clampf(1.0 - player.position.distance_to(event.at) / 7.0, 0.0, 1.0))
 	_advance_ghost(delta)
 	_update_candle_shadows()
 	hud.update_lighter(player.lighter, player.horizontal_speed)
@@ -358,7 +480,7 @@ func _process(delta: float) -> void:
 		hud.set_prompt("lighter", "Lepaskan, lalu tahan lagi")
 	elif current_target != null:
 		var kind: String = current_target.get_meta("kind")
-		var descriptions := {"lighter": "Ambil korek", "book": "Baca catatan", "key": "Ambil kunci", "door": "Buka pintu arsip"}
+		var descriptions := {"lighter": "Ambil korek", "book": "Baca catatan", "key": "Ambil kunci", "door": "Buka pintu arsip", "fuse": "Ambil sekring", "fusebox": "Periksa panel listrik", "power_gate": "Periksa pintu listrik", "dial": "Putar angka peti", "chest": "Buka peti kunci"}
 		if kind == "candle":
 			if current_target.get_meta("lit"):
 				hud.set_prompt("interact", "Padamkan lilin")
@@ -410,13 +532,32 @@ func _update_candle_shadows() -> void:
 			shadow_candle.shadow_enabled = true
 
 func _make_ghost() -> void:
-	ghost = load("res://assets/runtime/ghost.scn").instantiate()
-	var dimensions: Vector3 = ghost.get_meta("dimensions")
-	ghost.scale = Vector3.ONE * 1.75 / dimensions.y
-	ghost.position = Vector3(0, 0, -12.5)
-	add_child(ghost)
-	_prepare_ghost_nodes(ghost)
-	ghost.visible = false
+	for id in ["ghost", "zombie", "resident_body"]:
+		var path: String = "res://assets/runtime/" + id + ".scn"
+		if not ResourceLoader.exists(path):
+			path = "res://assets/runtime/ghost.scn"
+		var model: Node3D = load(path).instantiate()
+		var dimensions: Vector3 = model.get_meta("dimensions")
+		model.scale = Vector3.ONE * 1.7 / dimensions.y
+		if id == "resident_body":
+			model.scale = Vector3.ONE * 1.8 / maxf(dimensions.x, dimensions.z)
+		add_child(model)
+		_prepare_ghost_nodes(model)
+		model.visible = false
+		ghost_variants.append(model)
+	ghost = ghost_variants[0]
+	haunt_events = [
+		{"at": Vector3(-12, 0, -11), "variant": 0, "done": false},
+		{"at": Vector3(-12, 0, -20), "variant": 2, "done": false},
+		{"at": Vector3(0, 0, -5), "variant": 1, "done": false, "power_return": true},
+		{"at": Vector3(8, 0, -16), "variant": 1, "done": false},
+		{"at": Vector3(12, 0, -28), "variant": 0, "done": false},
+		{"at": Vector3(4, 0, -36), "variant": 2, "done": false},
+		{"at": Vector3(-2, 0, -22), "variant": 1, "done": false, "all_notes": true},
+	]
+	var selected: Array[int] = director.plan()
+	for i in haunt_events.size():
+		haunt_events[i]["enabled"] = i in selected
 
 func _prepare_ghost_nodes(node: Node) -> void:
 	if node is MeshInstance3D:
@@ -431,13 +572,26 @@ func _prepare_ghost_nodes(node: Node) -> void:
 	for child in node.get_children():
 		_prepare_ghost_nodes(child)
 
-func _start_haunt() -> void:
+func _start_haunt(variant: int = 0) -> void:
 	if ghost_elapsed >= 0.0:
 		return
 	ghost_seen = true
 	ghost_elapsed = 0.0
+	haunt_duration = director.duration()
+	active_ghost = variant
+	ghost = ghost_variants[variant]
 	ghost.visible = true
-	ghost.position = Vector3(0, 0, player.position.z - 4.5)
+	# Place in a clear line of sight, rather than through walls after a corner.
+	var forward: Vector3 = Vector3(-player.camera.global_basis.z.x, 0, -player.camera.global_basis.z.z).normalized()
+	var origin: Vector3 = player.global_position + Vector3(0, 0.8, 0)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * 4.5)
+	query.exclude = [player.get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var distance: float = clampf(origin.distance_to(hit.position) - 0.6, 1.0, 4.0) if hit else 4.0
+	ghost.position = player.position + forward * distance
+	ghost.position.y = 0
+	ghost.rotation.y = player.rotation.y
+	haunt_origin = ghost.position
 	player.lighter.set_haunted(true)
 	if player.lighter.is_lit():
 		player.lighter.extinguish("presence")
@@ -455,17 +609,33 @@ func _start_ghost_animation(node: Node) -> void:
 		_start_ghost_animation(child)
 
 func _advance_ghost(delta: float) -> void:
-	if not ghost_seen and player.position.z < -7.2 and player.lighter.state != 0:
-		_start_haunt()
+	haunt_cooldown = maxf(0, haunt_cooldown - delta)
+	if haunt_enabled and ghost_elapsed < 0 and haunt_cooldown <= 0:
+		if haunt_delay >= 0.0:
+			haunt_delay -= delta
+			if haunt_delay <= 0.0:
+				haunt_delay = -1.0
+				_start_haunt(director.variant())
+		elif player.lighter.state != 0:
+			for event in haunt_events:
+				if not event.enabled or event.done or (event.get("power_return", false) and not chapter.has_fuse) or (event.get("all_notes", false) and chapter.witnesses.size() < 3):
+					continue
+				if player.position.distance_to(event.at) < 2.5:
+					event.done = true
+					haunt_delay = director.delay()
+					break
 	if ghost_elapsed < 0.0:
 		return
 	ghost_elapsed += delta
-	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((GHOST_DURATION - ghost_elapsed) / 1.2, 0.0, 1.0)
+	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((haunt_duration - ghost_elapsed) / 1.2, 0.0, 1.0)
 	for material in ghost_materials:
 		material.albedo_color.a = alpha * 0.82
-	if ghost_elapsed >= GHOST_DURATION:
+	if active_ghost != 2:
+		ghost.position = haunt_origin + player.global_basis.z * minf(ghost_elapsed * 0.10, 0.7)
+	if ghost_elapsed >= haunt_duration:
 		ghost_elapsed = -1.0
 		ghost.visible = false
+		haunt_cooldown = director.cooldown()
 		player.lighter.set_haunted(false)
 
 func _find_target() -> StaticBody3D:
@@ -502,6 +672,9 @@ func _interact() -> void:
 			else:
 				hud.show_message("Nyalakan korek terlebih dahulu untuk menyalakan lilin.")
 		"book":
+			var note_id: String = target.get_meta("note_id", "ledger")
+			var note: Array = chapter.read_note(note_id)
+			hud.show_note(note[0], note[1])
 			hud.note_panel.visible = true
 			player.cancel_actions()
 			player.input_enabled = false
@@ -509,23 +682,60 @@ func _interact() -> void:
 			# Reading doesn't freeze a burning lighter's heat or cooldown.
 			player.velocity = Vector3.ZERO
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		"key":
-			has_key = true
+		"fuse":
+			chapter.has_fuse = true
 			target.queue_free()
-			hud.show_message("Kunci arsip ditemukan. Pintu ada di ujung lorong.")
-		"door":
-			if not has_key:
-				hud.show_message("Terkunci. Temukan kunci di ruang sebelah kanan.")
+			hud.show_message("Sekring ditemukan. Kembali ke panel di dekat pintu masuk.")
+		"fusebox":
+			if not chapter.has_fuse:
+				hud.show_message("Sekring putus. Cari penggantinya di ujung gudang barat, lewat ruang saksi.")
+			elif not chapter.power_on:
+				chapter.power_on = true
+				power_gate.queue_free()
+				north_gate.queue_free()
+				for light in emergency_lights:
+					light.visible = true
+				hud.show_message("Panel menyala. Pintu arsip timur terbuka. Cari tiga kesaksian untuk peti kunci.")
 			else:
-				hud.show_message("Kunci cocok. Area selanjutnya belum tersedia dalam prototipe mekanik ini.")
+				hud.show_message("Lampu darurat aktif. Tiga kesaksian menyimpan urutan angka peti.")
+		"power_gate":
+			hud.show_message("Pintu terkunci listrik. Pasang sekring di panel dekat pintu masuk.")
+		"dial":
+			var index: int = target.get_meta("index")
+			chapter.turn_dial(index)
+			target.get_node("Digit").text = str(chapter.digits[index])
+		"chest":
+			var result: String = chapter.open_chest()
+			has_key = chapter.has_key
+			hud.show_message(result)
+		"door":
+			if not chapter.has_key:
+				hud.show_message("Pintu arsip terkunci. Kuncinya ada di peti ruang pengelola di jalur barat.")
+			else:
+				_finish_chapter()
+
+func _finish_chapter() -> void:
+	chapter_finished = true
+	player.cancel_actions()
+	player.input_enabled = false
+	haptics.stop()
+	hud.note_panel.visible = false
+	hud.menu_title.text = "Chapter 1 selesai"
+	hud.controls_label.text = "Arsip terselamatkan. Nama mereka kembali utuh.\nMereka berbeda keyakinan, tetapi memilih saling melindungi.\n\nWaktu bermain %d:%02d" % [int(chapter_time) / 60, int(chapter_time) % 60]
+	hud.start_button.text = "MAIN LAGI"
+	hud.set_playing(false)
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func pick_up_lighter() -> void:
 	player.lighter.acquire()
 	if is_instance_valid(lighter_pickup):
 		lighter_pickup.queue_free()
-	hud.show_message("Korek ditemukan.")
+	hud.show_message("Korek ditemukan. Periksa panel dekat pintu masuk dan catatan di ruang sebelah kiri.")
 
 func _set_candle(candle: StaticBody3D, lit: bool) -> void:
+	if lit:
+		first_candle_lit = true
 	candle.set_meta("lit", lit)
 	candle.get_node("CandleLight").visible = lit
 	candle.get_node("Flame").visible = lit

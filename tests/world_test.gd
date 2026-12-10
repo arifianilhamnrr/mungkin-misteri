@@ -13,6 +13,8 @@ func key_event(code: int, pressed: bool) -> void:
 	Input.flush_buffered_events()
 
 func ignite(game) -> void:
+	if game.player.lighter.is_lit():
+		return
 	game.player.lighter.set_holding(false)
 	game.player.lighter.calm_failure_chance = 0.0
 	game.player.lighter.haunted_failure_chance = 0.0
@@ -24,6 +26,7 @@ func ignite(game) -> void:
 func _run() -> void:
 	var game = load("res://scenes/main.tscn").instantiate()
 	root.add_child(game)
+	game.haunt_enabled = false
 	await process_frame
 	check(paused and game.hud.menu.visible, "Starts in menu")
 	game.begin_game()
@@ -145,6 +148,7 @@ func _run() -> void:
 	print("PASS: " if failures == 0 else "FAILED: ", checks, " integrated world checks")
 	game.queue_free()
 	await process_frame
+	await create_timer(0.15).timeout
 	quit(0 if failures == 0 else 1)
 
 func check(condition: bool, description: String) -> void:

@@ -1,0 +1,20 @@
+{
+  "tracks": [
+    {
+      "role": "wind",
+      "original_filename": "ES_Wind, Designed, Spooky Wind, Haunted House, Howling, Abandoned Building - Epidemic Sound.wav",
+      "original_sha256": "5f95fb4dcb078586dd1a2c126e2a6c5315848cbb55e8085a62e34d6401ab4681",
+      "origin": "User-provided Epidemic Sound download",
+      "license": "Not included in public repository; obtain appropriate license from source",
+      "runtime": "wind.ogg"
+    },
+    {
+      "role": "designed",
+      "original_filename": "ES_Designed, Eerie, Horror, Ghostly Whispers - Epidemic Sound.wav",
+      "original_sha256": "062e626ef9018cd4fb5db35c526d6000cb863f6972f5f06924ecc4e4edb02815",
+      "origin": "User-provided Epidemic Sound download",
+      "license": "Not included in public repository; obtain appropriate license from source",
+      "runtime": "designed.ogg"
+    }
+  ]
+}

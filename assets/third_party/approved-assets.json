@@ -210,7 +210,7 @@
       "modifications": "None"
     },
     {
-      "name": "Zippo Lighter - 4096px²",
+      "name": "Zippo Lighter - 4096px\u00b2",
       "directory": "zippo_lighter_-_4096px2",
       "source_url": "https://sketchfab.com/3d-models/zippo-lighter-4096px2-9a9cdaf66429455d8dd47e1d2919eb63",
       "author": "Mark Peters (https://sketchfab.com/mark-peters)",
@@ -250,6 +250,18 @@
       "sha256": "195475b700b1f79870e4ec3fc95abe08935712a07da67941dfdcc7e712e8bb2a",
       "triangles": 3250,
       "modifications": "None"
+    },
+    {
+      "name": "Military Survivalist",
+      "directory": "military_survivalist",
+      "approved": true,
+      "source_url": "https://cubebrush.co/slayver/products/digzoa/survivalist",
+      "author": "Slayver",
+      "status": "active_local_fps_character",
+      "model_downloaded": true,
+      "preferred_format": "blend",
+      "license": "Cubebrush Basic \u2014 personal/non-commercial; no standalone redistribution",
+      "runtime_in_public_git": false
     }
   ],
   "latest_download_inspection": "download-inspection.json",

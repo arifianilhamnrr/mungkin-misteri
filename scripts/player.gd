@@ -34,6 +34,8 @@ var reach_offset := Vector3.ZERO
 var reach_contact: Callable
 var reach_contact_done := false
 var left_hand_blend := 0.0
+var wick_anchor: Marker3D
+var uses_military := false
 
 func _ready() -> void:
 	var shape := CollisionShape3D.new()
@@ -60,35 +62,50 @@ func _ready() -> void:
 func _build_viewmodel() -> void:
 	view_rig = Node3D.new()
 	camera.add_child(view_rig)
-	held_lighter = Node3D.new()
-	held_lighter.position = Vector3(0.18, -0.245, -0.47)
-	view_rig.add_child(held_lighter)
-	var model = load("res://assets/runtime/lighter.scn").instantiate()
-	var dimensions: Vector3 = model.get_meta("dimensions")
-	model.scale = Vector3.ONE * 0.115 / dimensions.x
-	held_lighter.add_child(model)
-	right_hand = load("res://assets/runtime/hand_right.scn").instantiate()
-	right_hand.position = Vector3(0.23, -0.27, -0.49)
-	right_hand.rotation = Vector3(-0.55, -0.2, -0.2)
+	uses_military = ResourceLoader.exists("res://assets/runtime/military_right.scn") and ResourceLoader.exists("res://assets/runtime/military_left.scn")
+	right_hand = load("res://assets/runtime/military_right.scn" if uses_military else "res://assets/runtime/hand_right.scn").instantiate()
+	right_hand.name = "MilitaryRightHand"
 	view_rig.add_child(right_hand)
-	left_hand = load("res://assets/runtime/hand_left.scn").instantiate()
-	left_hand.position = Vector3(-0.15, -0.36, -0.38)
-	left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
+	left_hand = load("res://assets/runtime/military_left.scn" if uses_military else "res://assets/runtime/hand_left.scn").instantiate()
+	left_hand.name = "MilitaryLeftHand"
 	view_rig.add_child(left_hand)
+	if not uses_military:
+		right_hand.position = Vector3(0.21, -0.31, -0.46)
+		right_hand.rotation = Vector3(-0.55, -0.2, -0.2)
+		left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
+	held_lighter = Node3D.new()
+	held_lighter.name = "HeldLighter"
+	held_lighter.position = Vector3(0.145, -0.254, -0.445)
+	held_lighter.rotation = Vector3.ZERO
+	view_rig.add_child(held_lighter)
+	var model: Node3D = load("res://assets/runtime/lighter.scn").instantiate()
+	held_lighter.add_child(model)
+	wick_anchor = model.get_node("WickAnchor")
+	# Bind the case to the wrist rig so changes to the hand pose carry the prop.
+	var skeleton: Skeleton3D = _find_skeleton(right_hand)
+	if skeleton != null:
+		var grip := BoneAttachment3D.new()
+		grip.name = "LighterGrip"
+		grip.bone_name = "hand_r"
+		grip.bone_idx = skeleton.find_bone("hand_r")
+		skeleton.add_child(grip)
+		skeleton.force_update_all_bone_transforms()
+		grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
+		held_lighter.reparent(grip, true)
 	_set_viewmodel_layers(view_rig)
 	flame_visual = MeshInstance3D.new()
 	var flame := SphereMesh.new()
-	flame.radius = 0.004
-	flame.height = 0.022
+	flame.radius = 0.0035
+	flame.height = 0.032
 	flame_visual.mesh = flame
-	flame_visual.position = Vector3(-0.009, 0.115 / dimensions.x * dimensions.y + 0.009, 0)
+	flame_visual.position = Vector3(0, flame.height * 0.5, 0)
 	var fire := StandardMaterial3D.new()
 	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire.albedo_color = Color(1.0, 0.64, 0.18)
 	flame_visual.material_override = fire
 	flame_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	flame_visual.layers = 2
-	held_lighter.add_child(flame_visual)
+	wick_anchor.add_child(flame_visual)
 	flame_light = OmniLight3D.new()
 	flame_light.name = "LighterLight"
 	flame_light.light_color = Color(1.0, 0.60, 0.32)
@@ -111,6 +128,15 @@ func _build_viewmodel() -> void:
 	view_rig.visible = false
 	flame_visual.visible = false
 	flame_light.visible = false
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node
+	for child in node.get_children():
+		var found := _find_skeleton(child)
+		if found != null:
+			return found
+	return null
 
 func _set_viewmodel_layers(node: Node) -> void:
 	if node is MeshInstance3D:
@@ -157,7 +183,7 @@ func reach_to_candle(target: Vector3, contact: Callable) -> bool:
 	reach_elapsed = 0.0
 	reach_contact_done = false
 	reach_contact = contact
-	reach_offset = (camera.to_local(target) - Vector3(0.19, -0.19, -0.43)).limit_length(0.32)
+	reach_offset = (camera.to_local(target) - camera.to_local(wick_anchor.global_position)).limit_length(0.32)
 	return true
 
 func _physics_process(delta: float) -> void:
@@ -202,7 +228,7 @@ func _update_flame(delta: float) -> void:
 	left_hand.visible = left_hand_blend > 0.01
 	flame_visual.visible = lighter.is_lit() or spark_time > 0.0
 	flame_light.visible = lighter.is_lit() or spark_time > 0.0
-	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.02, -0.035)
+	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.005, 0)
 	if lighter.is_lit():
 		flame_light.light_energy = 1.05 + sin(elapsed * 17.3) * 0.045 + sin(elapsed * 31.0) * 0.02
 		flame_visual.scale.x = 1.0 + sin(elapsed * 21.0) * 0.12
@@ -212,18 +238,18 @@ func _update_flame(delta: float) -> void:
 	var shake := 0.009 if lighter.haunted else 0.0015
 	var offset := Vector3(sin(elapsed * 31.0), cos(elapsed * 26.0), 0) * shake
 	view_rig.position = offset
-	view_rig.rotation.z = sin(elapsed * 7.0) * minf(horizontal_speed, 2.0) * 0.004
+	view_rig.rotation.z = 0.0
 	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0)
-	var left_target := Vector3(0.03, -0.27, -0.51)
+	var left_target := Vector3.ZERO
 	if lighter.state == Lighter.State.IGNITING:
 		var stroke := pow(sin(lighter.ignition_progress() * PI), 4.0)
-		left_target = Vector3(0.04 + stroke * 0.08, -0.27 + stroke * 0.045, -0.51 + stroke * 0.025)
-		view_rig.rotation.z += stroke * 0.055
+		left_target = Vector3(stroke * 0.008, stroke * 0.012, stroke * 0.006)
+
 	if reach_elapsed >= 0.0:
 		reach_elapsed += delta
 		var t := clampf(reach_elapsed / 0.9, 0.0, 1.0)
 		view_rig.position += reach_offset * sin(t * PI)
-		left_target = Vector3(0.08, -0.28, -0.50)
+		left_target = Vector3(-0.035, -0.035, 0.03)
 		if t >= 0.48 and not reach_contact_done:
 			reach_contact_done = true
 			if reach_contact.is_valid():
@@ -232,8 +258,10 @@ func _update_flame(delta: float) -> void:
 			reach_elapsed = -1.0
 			reach_contact = Callable()
 
-	left_hand.position = Vector3(0.01, -0.60, -0.30).lerp(left_target, left_hand_blend)
-	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.025, -0.035)
+	left_hand.position = Vector3(0, -0.40, 0.13).lerp(left_target, left_hand_blend)
+	if not uses_military:
+		left_hand.position += Vector3(0.03, -0.27, -0.51)
+	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.005, 0)
 
 func _on_strike(failed: bool) -> void:
 	spark_time = 0.045 if failed else 0.075
