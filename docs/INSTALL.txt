@@ -1,0 +1,32 @@
+RUMAH SINGGAH — VERSI AWAL 0.1.0
+
+Android (Android 7+, ARM64/ARMv7)
+1. Unduh file RumahSinggah-0.1.0-android.apk dari GitHub Release resmi.
+2. Buka APK dan izinkan pemasangan dari browser/file manager jika Android meminta.
+3. Buka Rumah Singgah. Keyboard, stik dan kontrol sentuh didukung.
+
+Windows (Windows 10/11, 64 bit)
+1. Ekstrak SELURUH ZIP ke folder milikmu, misalnya Documents\Games\RumahSinggah.
+2. Jalankan RumahSinggah.exe. File RumahSinggah.pck harus berada di sebelahnya.
+3. Tanda tangan memakai sertifikat pengembangan mandiri. Windows/SmartScreen dapat
+   memperingatkan penerbit belum dikenal; ini bukan sertifikat komersial tepercaya.
+   Fingerprint sertifikat dan checksum tersedia pada rilis. Tidak perlu mengimpor
+   sertifikat ke daftar root tepercaya pada perangkatmu.
+
+Pembaruan dalam aplikasi
+Buka PEMBARUAN di menu awal/jeda. OS dipilih otomatis. Game mengunduh paket,
+memeriksa tanda tangan manifest dan SHA-256, lalu menawarkan pemasangan.
+Android tetap meminta konfirmasi pemasangan bawaan OS. Jika perlu, izinkan
+pemasangan dari Rumah Singgah lalu kembali dan tekan Pasang Pembaruan.
+Windows menutup game, menyimpan cadangan, mengganti EXE/PCK dan membuka game lagi.
+Gunakan folder yang bisa ditulis oleh akunmu; hindari Program Files untuk versi portable.
+
+Save tersimpan terpisah dari folder instalasi. Update mempertahankan save.
+Pada Android, PASANG DI ATAS versi lama; jangan uninstall jika ingin menyimpan progres.
+Rilis berikutnya harus memakai package ID dan kunci tanda tangan yang sama.
+
+Rilis resmi:
+https://github.com/arifianilhamnrr/mungkin-misteri/releases
+
+Aset/audio memiliki lisensi masing-masing; lihat ASSET-CREDITS.txt dalam paket Windows
+atau sumber proyek. Game tugas kuliah ini bukan distribusi aset mentah untuk digunakan ulang.

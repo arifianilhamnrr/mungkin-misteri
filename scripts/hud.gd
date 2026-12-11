@@ -1,5 +1,6 @@
 extends CanvasLayer
 
+signal update_requested
 signal continue_requested
 signal save_quit_requested
 signal new_game_confirmed
@@ -14,6 +15,7 @@ var menu: Control
 var menu_title: Label
 var menu_context_text := ""
 var start_button: Button
+var update_button: Button
 var continue_button: Button
 var save_quit_button: Button
 var new_game_dialog: ConfirmationDialog
@@ -194,6 +196,17 @@ func _build_menu(canvas: Control) -> void:
 	save_quit_button.custom_minimum_size.y=54
 	save_quit_button.pressed.connect(func(): save_quit_requested.emit())
 	stack.add_child(save_quit_button)
+	var footer:=HBoxContainer.new()
+	footer.add_theme_constant_override("separation",20)
+	stack.add_child(footer)
+	var version:=_label("v"+str(ProjectSettings.get_setting("application/config/version","0.1.0")),16,Color(.7,.65,.55))
+	version.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	footer.add_child(version)
+	update_button=Button.new()
+	update_button.text="PEMBARUAN"
+	update_button.custom_minimum_size=Vector2(190,44)
+	update_button.pressed.connect(func(): update_requested.emit())
+	footer.add_child(update_button)
 	new_game_dialog=ConfirmationDialog.new()
 	new_game_dialog.title="Mulai permainan baru?"
 	new_game_dialog.dialog_text="Progres tersimpan akan diganti setelah permainan baru dimulai."

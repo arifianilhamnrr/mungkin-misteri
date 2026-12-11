@@ -60,6 +60,36 @@ Penyimpanan lokal per perangkat; belum ada sinkronisasi lintas perangkat.
 
 Skrip CLI `--script` menonaktifkan save pemain; tes save memakai lokasi uji terpisah.
 
+## Rilis dan pembaruan
+
+Rilis pertama: **0.1.0**. Workflow `.github/workflows/release.yml` membangun APK
+Android ARM64/ARMv7 dan Windows x64, menjalankan seluruh tes, menandatangani APK/EXE,
+lalu menerbitkan paket serta manifest pembaruan bertanda tangan ke GitHub Releases.
+Jalankan workflow manual dengan tag `v0.1.0`, atau push tag versi berikutnya setelah
+menaikkan versi `project.godot` dan `export_presets.cfg`.
+
+Menu **PEMBARUAN** mendeteksi OS, memeriksa rilis dan mengunduh paket dari dalam game.
+Manifest diverifikasi RSA-SHA256 dengan kunci publik yang disertakan; ukuran dan SHA-256
+paket dicek sebelum pemasangan. Android memakai plugin Java buatan proyek untuk
+membuka installer OS, memeriksa package ID, versi lebih baru dan sertifikat yang sama.
+Konfirmasi/izin instalasi Android tetap dilakukan pengguna. Windows menjalankan helper
+PowerShell setelah menyimpan progres dan menutup game; EXE/PCK lama dicadangkan dan
+dikembalikan bila penggantian gagal. Save berada di folder data pengguna, terpisah
+folder instalasi. Tidak ada unduhan otomatis tanpa tombol pengguna; pemeriksaan versi
+saja berjalan di latar dan tidak mengganggu permainan.
+
+EXE versi awal memakai Authenticode dengan sertifikat pengembangan mandiri,
+**bukan sertifikat penerbit komersial tepercaya**; SmartScreen dapat menampilkan
+peringatan. Kunci Android, PFX Windows, private key manifest dan sandi aset berada di
+GitHub Actions Secrets, dengan backup privat di komputer pemilik. Kunci harus tetap
+sama pada versi berikutnya. Jangan masukkan private key/sandi ke repository.
+
+Aset yang tidak dibagikan mentah masuk `.ci/build-assets.zip.enc`, arsip build
+terenkripsi yang hanya dibuka pada runner dengan secret. Daftar file/hash ada di
+`.ci/build-assets.json`. Workflow tidak memakai marketplace Actions; distribusi Godot
+dan Gradle diperiksa SHA-256. Detail review toolchain: `.ci/TOOLCHAIN.md`.
+Panduan pemasangan untuk pemain: `docs/INSTALL.txt`.
+
 ## Kontrol
 
 | Perangkat | Bergerak / melihat | Interaksi | Korek | Jeda |
@@ -196,6 +226,7 @@ godot --headless --path . --script tests/chapter_transition_test.gd
 godot --headless --path . --script tests/door_test.gd
 godot --headless --path . --script tests/save_game_test.gd
 godot --headless --path . --script tests/haunt_test.gd
+godot --headless --path . --script tests/updater_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.

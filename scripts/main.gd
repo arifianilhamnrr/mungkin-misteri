@@ -92,6 +92,11 @@ func _ready() -> void:
 	hud.start_requested.connect(_start_requested)
 	hud.new_game_confirmed.connect(begin_game)
 	hud.continue_requested.connect(_continue_game)
+	var updater_service=get_node_or_null("/root/GameUpdater")
+	if updater_service!=null: updater_service.status_changed.connect(_on_update_status)
+	hud.update_requested.connect(func():
+		var updater=get_node_or_null("/root/GameUpdater")
+		if updater!=null: updater.open_menu())
 	hud.save_quit_requested.connect(_save_and_quit)
 	hud.interact_requested.connect(_interact)
 	hud.lighter_hold_changed.connect(func(pressed: bool):
@@ -988,3 +993,17 @@ func _advance_blackout(delta: float) -> void:
 		player.cancel_actions()
 		player.input_enabled=true
 		haunt_cooldown=maxf(haunt_cooldown,12)
+
+func _prepare_update_install() -> bool:
+	if started and not _save_progress(): return false
+	if started and not get_tree().paused and not chapter_finished:
+		if hud.note_panel.visible: _toggle_pause()
+		_toggle_pause()
+	player.cancel_actions()
+	haptics.stop()
+	return true
+
+func _on_update_status(_text: String) -> void:
+	var updater=get_node_or_null("/root/GameUpdater")
+	if updater!=null:
+		hud.update_button.text="UPDATE TERSEDIA" if updater.phase in ["available","ready"] else "PEMBARUAN"

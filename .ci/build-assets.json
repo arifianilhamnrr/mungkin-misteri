@@ -1,0 +1,23 @@
+{
+  "cipher": "AES-256-CBC/PBKDF2-SHA256/200000",
+  "sha256": "5568a06f382c17b7ddaa6da6c614ea211f373f9077be11b0a269ff45b0f9ac0e",
+  "files": {
+    "assets/audio/designed.ogg": "d5650fb188f0a87f81c7b13e2a62e6bed615f51f7ad37a3c832cbf62f76539c7",
+    "assets/audio/sfx/ghost_0.wav": "a5681aef7d6b2c78d66e9c0e83b68904e58982a01a7e3ca0eaac7dd10e8755fb",
+    "assets/audio/sfx/ghost_1.wav": "0e5d02be28606948973628febe1ff10d2a05ee81c4a989596480286055d1aa2a",
+    "assets/audio/sfx/ghost_2.wav": "ca182a04a95c52ce6e4fc631e6a8628a520798c8bc58605564397e250fc9f625",
+    "assets/audio/sfx/lighter_click.wav": "9753235b875eb467b2cdb280ac11a3dac997951150113899c8a48760af477b71",
+    "assets/audio/sfx/step_left_0.wav": "046bc8e0e79d339d0f246dd63715e490c45c8b13255aa6d20aeec639e4329b5b",
+    "assets/audio/sfx/step_left_1.wav": "79a924dbba740e5d89fc177b95692e5519f179359bfb37c4f6e5777938b55802",
+    "assets/audio/sfx/step_left_2.wav": "72451fef2e0072e936461c0158d20378c1fe65f64bfa72899ec305f7191f8d10",
+    "assets/audio/sfx/step_right_0.wav": "43189e3d4ca420de93524447331962bd4c19f0026c2a0b23c53d6f20eb348861",
+    "assets/audio/sfx/step_right_1.wav": "e2a80bde9bcadb48d1d78c952796e1694aaf035b9d08d1971aaa49e4292ce924",
+    "assets/audio/sfx/step_right_2.wav": "fb08ea51a1ff4bf63582740d4c2e6c40b0a991822898cf6ac719965174c445ca",
+    "assets/audio/wind.ogg": "061779252c038254029961fb26656aed204eae2838efad960724d23b6f58d060",
+    "assets/runtime/creeping_flesh.scn": "9e9c5448ec9825de3b9e01dd9d466f7dad2fddf52fac71a92b98e21399e4c04a",
+    "assets/runtime/flyboy.scn": "c54d323686238226b3bf6cedbffc149bfe66a4616fb5ff68d0a9ab5130493eb9",
+    "assets/runtime/military_left.scn": "7f17f893af4a6cb47e1a94c18f0adc8184a296809ae487359fd885c94295ac14",
+    "assets/runtime/military_right.scn": "420eaddb492b89b2a1438da637c063a6b8f32e5c6a720932499d543ffcfb1e01",
+    "assets/runtime/zombie.scn": "70f777a234c9e301e3e4831535c4d7f7c54d04783ef0bc1e7054b8f634774b1d"
+  }
+}
