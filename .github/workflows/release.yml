@@ -9,7 +9,7 @@ on:
       reuse_tests_from:
         description: 'Optional completed run with passed tests; accepted only for workflow-only retries'
         required: false
-        default: '' 
+        default: ''
   push:
     tags: ['v*']
 permissions:
