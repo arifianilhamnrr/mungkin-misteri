@@ -23,3 +23,7 @@ assets/audio/*.ogg
 assets/audio/*.ogg.import
 # One-shot cues cut from user-provided recordings stay local as well.
 assets/audio/sfx/
+
+# New user downloads without embedded redistribution terms stay local.
+assets/runtime/creeping_flesh.scn
+assets/runtime/flyboy.scn

@@ -10,6 +10,11 @@ func _initialize() -> void:
 
 func _prepare() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
+	if "--extra-ghosts" in OS.get_cmdline_user_args():
+		for id in ["creeping_flesh","flyboy","doll_head"]:
+			_prepare_ghost(id,id,"mobile.glb")
+		quit(0)
+		return
 	if "--new-enemies" in OS.get_cmdline_user_args():
 		var body := _read_glb("dead_body_from_resident_evil_orc")
 		_save_model(body, "resident_body")
@@ -339,7 +344,7 @@ func _prepare_ghost(source_id: String = "zombie_monster_slasher_necromorph", out
 			var material := _optimized_material(piece.get_active_material(surface))
 			piece.mesh.surface_set_material(surface, material)
 			piece.set_surface_override_material(surface, null)
-		if source_id == "zombie":
+		if source_id in ["zombie","creeping_flesh","flyboy","doll_head"]:
 			var importer := ImporterMesh.new()
 			for surface in piece.mesh.get_surface_count():
 				var arrays := piece.mesh.surface_get_arrays(surface)

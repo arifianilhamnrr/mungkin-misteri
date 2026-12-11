@@ -32,7 +32,7 @@ func _run() -> void:
 	game.begin_game()
 	await physics_frame
 	check(not paused and game.player.camera.current, "Starts first person")
-	check(game.player.lighter.state == 0 and not game.hud.heat_group.visible, "No timer before discovering flame")
+	check(game.player.lighter.state == 0 and not "heat_group" in game.hud, "No timer before discovering flame")
 	game.player.camera.look_at(game.lighter_pickup.global_position)
 	await physics_frame
 	check(game._find_target() == game.lighter_pickup, "Pickup ray reaches lighter")
@@ -55,14 +55,14 @@ func _run() -> void:
 	await physics_frame
 	check(game.player.right_hand.visible, "First-person hand is present")
 	game.hud.update_lighter(game.player.lighter, 0)
-	check(not game.hud.heat_group.visible, "First flame keeps timer hidden")
+	check(not "heat_group" in game.hud, "First flame keeps timer hidden")
 	var haptic_events: Array[String] = []
 	game.haptics.pulse_requested.connect(func(pattern: String): haptic_events.append(pattern))
 	game.player.lighter.advance(40.0, 0)
 	check(game.player.lighter.state == 3 and not game.player.flame_light.visible, "Heat extinguishes actual light immediately")
 	check("overheat" in haptic_events, "Forty-second heat event requests controller rumble")
 	game.hud.update_lighter(game.player.lighter, 0)
-	check(game.hud.heat_group.visible, "Timer appears after first extinction")
+	check("heat_group" not in game.hud, "Heat readout remains absent after extinction")
 	game.player.lighter.advance(5, 0)
 	ignite(game)
 	game.player.input_enabled = false

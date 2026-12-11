@@ -18,11 +18,11 @@ var climb_to := Vector3.ZERO
 
 func _ready() -> void:
 	super._ready()
-	player.position = START
 	player.floor_snap_length = .3
-	player.lighter.acquire()
-	hud.menu_title.text = "Chapter 2 • Kolam Ingatan"
-	if not started:
+	if not restored_from_save: player.lighter.acquire()
+	if started: _save_progress()
+	if not chapter_finished: hud.menu_title.text = "Chapter 2 • Kolam Ingatan"
+	if not started and saved_progress.is_empty():
 		hud.start_button.text = "MASUK ARSIP BAWAH"
 
 func _build_map() -> void:
@@ -330,6 +330,7 @@ func _process(delta: float) -> void:
 		if chapter.advance(delta):
 			for water in water_meshes: water.visible = false
 			for link in service_links: link.enabled = true
+			_save_progress()
 			hud.show_message("Saluran surut. Pintu kolam dan tangga servis sudah bisa digunakan.")
 	if not climbing and player.is_on_floor() and player.position.y > -3.2: last_safe = player.position
 	if player.position.y < -6:
@@ -368,10 +369,11 @@ func _open_source_door(door: StaticBody3D) -> void:
 	var positive_swing := Vector3.UP.cross(door.get_meta("leaf_direction"))
 	var towards_player: Vector3 = player.global_position-door.get_meta("leaf_center")
 	var angle := -PI/2 if positive_swing.dot(towards_player)>0 else PI/2
+	door.set_meta("open_angle",angle)
 	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(hinge,"rotation:y",angle,.4)
 
 func _interact() -> void:
-	if climbing: return
+	if climbing or unconscious: return
 	if not started or get_tree().paused or hud.note_panel.visible:
 		super._interact()
 		return
@@ -411,13 +413,15 @@ func _interact() -> void:
 		"unsafe_route": hud.show_message("Akses saluran dalam ditutup. Roda cadangan ada sebelum pagar.")
 		_: super._interact()
 
+	_save_progress()
+
 func _start_haunt(variant: int = 0) -> void:
 	super._start_haunt(variant)
 	if ghost_elapsed >= 0:
 		var floor_point := NavigationServer3D.map_get_closest_point(navigation_map,ghost.position)
 		if floor_point.distance_to(ghost.position) < 3:
-			ghost.position = floor_point
-			haunt_origin = floor_point
+			ghost.position = floor_point+Vector3(0,1.25 if variant==5 else 0,0)
+			haunt_origin = ghost.position
 			player.audio.ghost_player.global_position = floor_point+Vector3(0,1.1,0)
 
 func _next_chapter_scene() -> String:
@@ -428,3 +432,36 @@ func _finish_chapter() -> void:
 
 func _exit_tree() -> void:
 	if navigation_map.is_valid(): NavigationServer3D.free_rid(navigation_map)
+
+func _default_spawn() -> Vector3:
+	return START
+
+func _world_save_data() -> Dictionary:
+	var data:=super._world_save_data()
+	var doors: Dictionary = {}
+	for node in get_children():
+		if node is Node3D:
+			for child in node.get_children():
+				if child is StaticBody3D and child.has_meta("hinge"):
+					doors[child.get_meta("source_mesh")]=float(child.get_meta("open_angle",0))
+	data["doors"]=doors
+	return data
+
+func _restore_world(data: Dictionary) -> void:
+	super._restore_world(data)
+	last_safe=player.position
+	if chapter.has_wheel: wheel_pickup.queue_free()
+	mounted_wheel.visible=chapter.pump_mounted
+	for n in chapter.pump_progress: valve_handles[ArchiveChapter.PUMP_ORDER[n]].rotation.x=PI/3
+	for water in water_meshes: water.visible=not chapter.drained
+	for link in service_links: link.enabled=chapter.drained
+	for i in 3:
+		name_labels[i].text=ArchiveChapter.NAMES[chapter.placements[i]] if chapter.placements[i]>=0 else "—"
+	for node in get_children():
+		if node is Node3D:
+			for child in node.get_children():
+				if child is StaticBody3D and child.has_meta("hinge"):
+					var angle: float=data.doors.get(child.get_meta("source_mesh"),0)
+					node.rotation.y=angle
+					child.set_meta("opened",not is_zero_approx(angle))
+					child.set_meta("open_angle",angle)

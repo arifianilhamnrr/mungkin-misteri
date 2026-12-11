@@ -62,3 +62,23 @@ func restore_register() -> String:
 	if placements != REGISTER_ORDER: return "Nama belum sesuai tindakan. Baca kembali ketiga kesaksian."
 	restored = true
 	return "Daftar asli berhasil dipulihkan. Bawa ke pintu pemeriksaan di belakang kolam."
+
+func save_data() -> Dictionary:
+	var data:=super.save_data()
+	data.merge({"has_wheel":has_wheel,"pump_mounted":pump_mounted,"pump_progress":pump_progress,"drain_remaining":drain_remaining,"drained":drained,"records":records.keys(),"placements":placements.duplicate(),"restored":restored})
+	return data
+func restore_data(data: Dictionary) -> void:
+	super.restore_data(data)
+	has_wheel=data.has_wheel
+	pump_mounted=data.pump_mounted
+	pump_progress=data.pump_progress
+	drain_remaining=data.drain_remaining
+	drained=data.drained
+	restored=data.restored
+	records.clear()
+	witnesses.clear()
+	for id in data.records:
+		if id is String and id.begins_with("record_") and ARCHIVE_NOTES.has(id):
+			records[id]=true
+			witnesses[id]=true
+	for i in 3: placements[i]=int(data.placements[i])

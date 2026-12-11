@@ -185,6 +185,44 @@
         "blood_pool_navigation.res"
       ],
       "modifications": "All 128 authored meshes and transforms retained. Texture maps capped at 512 px, visual LODs generated, static collision added for solid source surfaces. Navigation for playable upper floors; interactive doors and service-ladder props live in Chapter 2 scene."
+    },
+    {
+      "source_asset": "creeping_flesh",
+      "source": {
+        "title": "creeping-flesh-creature-free-3d-horror-model.zip",
+        "license": "Not embedded in downloaded GLB; runtime remains local."
+      },
+      "original_sha256": "a409e1fb627ee42d69017811609604605e9c2946fad3add8657953fe1bbaf806",
+      "runtime_files": [
+        "creeping_flesh.scn"
+      ],
+      "modifications": "Static apparition. Blender decimation to mobile triangle budget, generated Godot LODs, textures capped at 512 px. Original download unchanged."
+    },
+    {
+      "source_asset": "flyboy",
+      "source": {
+        "title": "dawn-of-the-dead-s-flyboy-zombie.zip",
+        "license": "Not embedded in downloaded GLB; runtime remains local."
+      },
+      "original_sha256": "65af48e6938ea93baf667af8b55b6204e30397030bbd84bb797fe894de5b33f6",
+      "runtime_files": [
+        "flyboy.scn"
+      ],
+      "modifications": "Static apparition. Blender decimation to mobile triangle budget, generated Godot LODs, textures capped at 512 px. Original download unchanged."
+    },
+    {
+      "source_asset": "doll_head",
+      "source": {
+        "author": "MacDesigns (https://sketchfab.com/MacDesigns)",
+        "license": "CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)",
+        "source": "https://sketchfab.com/3d-models/creepy-doll-head-05466f98b03e4a6bb35ee0d89d02ed18",
+        "title": "Creepy Doll Head"
+      },
+      "original_sha256": "26b2a27a5764f7c8874f145da6e37a8e8e0ab982d47a3707733690d3a98c2f51",
+      "runtime_files": [
+        "doll_head.scn"
+      ],
+      "modifications": "Static apparition. Blender decimation to mobile triangle budget, generated Godot LODs, textures capped at 512 px. Original download unchanged."
     }
   ]
 }

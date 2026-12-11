@@ -1,0 +1,8 @@
+{
+  "download": "dawn-of-the-dead-s-flyboy-zombie.zip",
+  "sha256": "65af48e6938ea93baf667af8b55b6204e30397030bbd84bb797fe894de5b33f6",
+  "asset": {
+    "generator": "pygltflib@v1.16.1",
+    "version": "2.0"
+  }
+}

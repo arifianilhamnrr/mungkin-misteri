@@ -25,15 +25,15 @@ func _run() -> void:
 		var west := 0
 		for zone in plan:
 			if zone < 3: west += 1
-		balanced = balanced and west >= 2 and plan.size() - west >= 2 and plan.size() >= 4 and plan.size() <= 6
+		balanced = balanced and west >= 2 and plan.size() - west >= 2 and plan.size() >= 6 and plan.size() <= 7
 		var variant := director.variant()
 		variants[variant] = true
 		no_repeats = no_repeats and variant != last
 		last = variant
-		bounded = bounded and director.delay() >= 0.7 and director.cooldown() >= 24 and director.duration() <= 8.5
-	check(balanced, "Plans cover both loops with four to six possible encounters")
-	check(plans.size() > 10, "Seeded runs produce varied encounter plans")
-	check(variants.size() == 3 and no_repeats, "All three ghosts occur without immediate type repeats")
+		bounded = bounded and director.delay() >= 0.7 and director.cooldown() >= 12 and director.cooldown() <= 22 and director.duration() <= 8.5
+	check(balanced, "Plans cover both loops with six to seven possible encounters")
+	check(plans.size() > 5, "Seeded runs produce varied encounter plans")
+	check(variants.size() == 6 and no_repeats, "All six ghosts occur without immediate type repeats")
 	check(bounded, "Random delays stay within authored bounds")
 	var music := Music.new()
 	root.add_child(music)

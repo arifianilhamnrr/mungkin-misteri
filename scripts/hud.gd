@@ -1,23 +1,27 @@
 extends CanvasLayer
 
+signal continue_requested
+signal save_quit_requested
+signal new_game_confirmed
 signal start_requested
 signal interact_requested
 signal lighter_hold_changed(pressed: bool)
 signal pause_requested
 const Touch = preload("res://scripts/touch_controls.gd")
+var blackout: ColorRect
 var profile
 var menu: Control
 var menu_title: Label
 var menu_context_text := ""
 var start_button: Button
+var continue_button: Button
+var save_quit_button: Button
+var new_game_dialog: ConfirmationDialog
 var controls_label: Label
 var prompt_group: CenterContainer
 var prompt: Label
 var prompt_icon: TextureRect
 var toast: Label
-var status: Label
-var heat_group: Control
-var heat_fill: ColorRect
 var hold_track: ColorRect
 var hold_fill: ColorRect
 var touch
@@ -81,32 +85,18 @@ func _ready() -> void:
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	canvas.add_child(toast)
-	heat_group = Control.new()
-	heat_group.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	heat_group.position = Vector2(-252, -72)
-	heat_group.size = Vector2(220, 48)
-	heat_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(heat_group)
-	status = _label("", 15, Color(0.72, 0.65, 0.54))
-	status.size = Vector2(220, 28)
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	heat_group.add_child(status)
-	var track := ColorRect.new()
-	track.position.y = 35
-	track.size = Vector2(220, 3)
-	track.color = Color(0.12, 0.12, 0.11)
-	heat_group.add_child(track)
-	heat_fill = ColorRect.new()
-	heat_fill.size.y = 3
-	heat_fill.color = Color(0.72, 0.38, 0.14)
-	track.add_child(heat_fill)
-	heat_group.visible = false
 	touch = Touch.new()
 	canvas.add_child(touch)
 	touch.interact_pressed.connect(func(): interact_requested.emit())
 	touch.lighter_hold_changed.connect(func(pressed: bool): lighter_hold_changed.emit(pressed))
 	touch.pause_pressed.connect(func(): pause_requested.emit())
 	touch.visible = false
+	blackout=ColorRect.new()
+	blackout.name="Blackout"
+	blackout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	blackout.color=Color(0,0,0,0)
+	blackout.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(blackout)
 	_build_menu(canvas)
 	_build_note(canvas)
 
@@ -151,11 +141,6 @@ func _apply_layout() -> void:
 	toast.offset_right = 320
 	toast.offset_top = -118 if touch_enabled else -65
 	toast.offset_bottom = -76 if touch_enabled else -23
-	heat_group.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT if touch_enabled else Control.PRESET_BOTTOM_RIGHT)
-	heat_group.offset_left = -252
-	heat_group.offset_right = -32
-	heat_group.offset_top = 24 if touch_enabled else -72
-	heat_group.offset_bottom = 72 if touch_enabled else -24
 
 func set_prompt(action: String, text: String) -> void:
 	prompt_action = action
@@ -192,12 +177,40 @@ func _build_menu(canvas: Control) -> void:
 	controls_label = _label("", 18, Color(0.72, 0.70, 0.65))
 	controls_label.add_theme_constant_override("line_spacing", 10)
 	stack.add_child(controls_label)
+	continue_button=Button.new()
+	continue_button.text="LANJUTKAN"
+	continue_button.custom_minimum_size.y=54
+	continue_button.visible=false
+	continue_button.pressed.connect(func(): continue_requested.emit())
+	stack.add_child(continue_button)
 	start_button = Button.new()
 	start_button.text = "MASUK"
 	start_button.custom_minimum_size.y = 54
 	start_button.pressed.connect(func(): start_requested.emit())
 	stack.add_child(start_button)
 	start_button.grab_focus()
+	save_quit_button=Button.new()
+	save_quit_button.text="KELUAR"
+	save_quit_button.custom_minimum_size.y=54
+	save_quit_button.pressed.connect(func(): save_quit_requested.emit())
+	stack.add_child(save_quit_button)
+	new_game_dialog=ConfirmationDialog.new()
+	new_game_dialog.title="Mulai permainan baru?"
+	new_game_dialog.dialog_text="Progres tersimpan akan diganti setelah permainan baru dimulai."
+	new_game_dialog.ok_button_text="MAIN BARU"
+	new_game_dialog.cancel_button_text="BATAL"
+	new_game_dialog.confirmed.connect(func(): new_game_confirmed.emit())
+	new_game_dialog.canceled.connect(func():
+		if continue_button.visible: continue_button.grab_focus())
+	add_child(new_game_dialog)
+
+func configure_save_menu(available: bool, chapter_number: int, playing: bool, finished: bool) -> void:
+	continue_button.visible=available and not playing and not finished
+	continue_button.text="LANJUTKAN • CHAPTER %d" % chapter_number
+	save_quit_button.text="SIMPAN & KELUAR" if playing else "KELUAR"
+	if not playing and not finished and available:
+		start_button.text="MAIN BARU"
+	if menu.visible and continue_button.visible: continue_button.grab_focus()
 
 func _build_note(canvas: Control) -> void:
 	note_panel = PanelContainer.new()
@@ -243,7 +256,8 @@ func set_playing(playing: bool) -> void:
 	menu.visible = not playing
 	if not playing:
 		touch.reset()
-		start_button.grab_focus()
+		if continue_button.visible: continue_button.grab_focus()
+		else: start_button.grab_focus()
 	_refresh_profile()
 
 func show_message(text: String) -> void:
@@ -251,9 +265,6 @@ func show_message(text: String) -> void:
 	toast_remaining = 2.5
 
 func update_lighter(lighter, _speed: float) -> void:
-	heat_group.visible = lighter.has_extinguished and lighter.state in [2, 3] and not menu.visible
-	heat_fill.size.x = 220.0 * lighter.heat_seconds / 40.0
-	status.text = "Mendinginkan  %.1f dtk" % lighter.cooldown_remaining if lighter.state == 3 else "Korek  %.1f dtk" % (40.0 - lighter.heat_seconds)
 	hold_track.visible = lighter.state == 4
 	hold_fill.size.x = 180.0 * lighter.ignition_progress()
 
@@ -264,3 +275,6 @@ func _process(delta: float) -> void:
 		toast_remaining = maxf(0.0, toast_remaining - delta)
 		if toast_remaining <= 0.0:
 			toast.text = ""
+
+func set_blackout(alpha: float) -> void:
+	blackout.color.a=clampf(alpha,0,1)

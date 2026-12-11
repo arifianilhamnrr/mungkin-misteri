@@ -6,6 +6,15 @@ const InputProfile = preload("res://scripts/input_profile.gd")
 const Haptics = preload("res://scripts/haptics.gd")
 const Music = preload("res://scripts/music.gd")
 const Director = preload("res://scripts/encounter_director.gd")
+const SaveGame = preload("res://scripts/save_game.gd")
+var save_store = SaveGame.new()
+# CLI regression/capture scripts must never replace the player's real save.
+var saving_enabled := not ("--script" in OS.get_cmdline_args() or "-s" in OS.get_cmdline_args())
+var restored_from_save := false
+var restoring := false
+var saved_progress: Dictionary = {}
+var autosave_elapsed := 0.0
+var save_anchor := Vector3.ZERO
 var music
 var director = Director.new()
 var haunt_enabled := true
@@ -15,6 +24,11 @@ var input_profile = InputProfile.new()
 var haptics
 var ghost: Node3D
 var ghost_materials: Array[StandardMaterial3D] = []
+var unconscious := false
+var blackout_elapsed := 0.0
+var blackout_duration := 0.0
+var blackout_pitch := 0.0
+var ghost_caused_blackout := false
 var ghost_seen := false
 var shadow_candle: OmniLight3D
 var ghost_elapsed := -1.0
@@ -60,7 +74,8 @@ func _ready() -> void:
 	player = Player.new()
 	player.name = "Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
-	player.position = Vector3(0, 0.05, 0.65)
+	player.position = _default_spawn()
+	save_anchor = player.position
 	add_child(player)
 	hud = HUD.new()
 	add_child(hud)
@@ -74,7 +89,10 @@ func _ready() -> void:
 	music = Music.new()
 	add_child(music)
 	_make_ghost()
-	hud.start_requested.connect(begin_game)
+	hud.start_requested.connect(_start_requested)
+	hud.new_game_confirmed.connect(begin_game)
+	hud.continue_requested.connect(_continue_game)
+	hud.save_quit_requested.connect(_save_and_quit)
 	hud.interact_requested.connect(_interact)
 	hud.lighter_hold_changed.connect(func(pressed: bool):
 		player.touch_lighter_held = pressed and player.input_enabled)
@@ -85,7 +103,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	_apply_chapter_handoff()
+	if saving_enabled:
+		get_tree().auto_accept_quit = false
+		saved_progress = save_store.load_game()
+	_refresh_save_menu()
+	var restore_packet: Dictionary = get_tree().get_meta("saved_game_restore", {})
+	if restore_packet.get("scene", "") == scene_file_path and SaveGame.valid(restore_packet):
+		get_tree().remove_meta("saved_game_restore")
+		_restore_snapshot(restore_packet)
+	else:
+		_apply_chapter_handoff()
 
 func _install_input() -> void:
 	if get_tree().has_meta("controls_installed"):
@@ -430,13 +457,15 @@ func begin_game() -> void:
 			get_tree().paused = false
 			get_tree().change_scene_to_file(next_scene)
 		return
+	if not started: music.start()
 	started = true
-	music.start()
+	_refresh_save_menu()
 	get_tree().paused = false
-	player.input_enabled = true
+	player.input_enabled = not unconscious
 	hud.set_playing(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if hud.touch_enabled else Input.MOUSE_MODE_CAPTURED
 	_on_profile_changed()
+	_save_progress()
 
 func _toggle_pause() -> void:
 	if chapter_finished:
@@ -448,19 +477,22 @@ func _toggle_pause() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if hud.touch_enabled else Input.MOUSE_MODE_CAPTURED
 		return
 	if not started:
-		begin_game()
+		_start_requested()
 		return
 	get_tree().paused = not get_tree().paused
-	player.input_enabled = not get_tree().paused
+	player.input_enabled = not get_tree().paused and not unconscious
 	player.cancel_actions()
 	haptics.stop()
 	hud.menu_title.text = "Jeda" if get_tree().paused else "Rumah Singgah"
 	hud.start_button.text = "LANJUTKAN"
+	_refresh_save_menu()
 	hud.set_playing(not get_tree().paused)
+	if get_tree().paused: _save_progress()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if get_tree().paused or hud.touch_enabled else Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
 	input_profile.observe(event)
+	if hud != null and hud.new_game_dialog.visible: return
 	if event.is_action_pressed("pause_game"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -468,6 +500,11 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not started or get_tree().paused:
 		return
+	if player.is_on_floor() and not player.climbing and player.position.y > -4:
+		save_anchor = player.position
+	autosave_elapsed += delta
+	if autosave_elapsed >= 15.0: _save_progress()
+	_advance_blackout(delta)
 	player.touch_move = hud.touch.move_vector if hud.touch_enabled else Vector2.ZERO
 	player.touch_look += hud.touch.look_delta
 	hud.touch.look_delta = Vector2.ZERO
@@ -485,7 +522,9 @@ func _process(delta: float) -> void:
 	hud.update_lighter(player.lighter, player.horizontal_speed)
 	current_target = _find_target()
 	var lighter = player.lighter
-	if hud.note_panel.visible:
+	if unconscious:
+		hud.set_prompt("interact", "")
+	elif hud.note_panel.visible:
 		hud.set_prompt("interact", "Tutup catatan")
 	elif player.reach_elapsed >= 0.0:
 		hud.set_prompt("interact", "")
@@ -527,6 +566,11 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and started and haptics != null:
 		haptics.stop()
 		player.cancel_actions()
+		_save_progress()
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and saving_enabled:
+		_save_and_quit()
+	if what == NOTIFICATION_APPLICATION_PAUSED and started:
+		_save_progress()
 
 func _update_candle_shadows() -> void:
 	var closest: OmniLight3D
@@ -546,7 +590,7 @@ func _update_candle_shadows() -> void:
 			shadow_candle.shadow_enabled = true
 
 func _make_ghost() -> void:
-	for id in ["ghost", "zombie", "resident_body"]:
+	for id in ["ghost", "zombie", "resident_body", "creeping_flesh", "flyboy", "doll_head"]:
 		var path: String = "res://assets/runtime/" + id + ".scn"
 		if not ResourceLoader.exists(path):
 			path = "res://assets/runtime/ghost.scn"
@@ -555,6 +599,9 @@ func _make_ghost() -> void:
 		model.scale = Vector3.ONE * 1.7 / dimensions.y
 		if id == "resident_body":
 			model.scale = Vector3.ONE * 1.8 / maxf(dimensions.x, dimensions.z)
+		if id == "doll_head": model.scale=Vector3.ONE*.5/maxf(dimensions.x,maxf(dimensions.y,dimensions.z))
+		model.set_meta("asset_id",id)
+		model.set_meta("loaded_path",path)
 		add_child(model)
 		_prepare_ghost_nodes(model)
 		model.visible = false
@@ -589,6 +636,7 @@ func _prepare_ghost_nodes(node: Node) -> void:
 func _start_haunt(variant: int = 0) -> void:
 	if ghost_elapsed >= 0.0:
 		return
+	ghost_caused_blackout = false
 	ghost_seen = true
 	ghost_elapsed = 0.0
 	haunt_duration = director.duration()
@@ -603,7 +651,7 @@ func _start_haunt(variant: int = 0) -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var distance: float = clampf(origin.distance_to(hit.position) - 0.6, 1.0, 4.0) if hit else 4.0
 	ghost.position = player.position + forward * distance
-	ghost.position.y = 0
+	ghost.position.y = player.position.y+(1.25 if variant==5 else 0)
 	ghost.rotation.y = player.rotation.y
 	haunt_origin = ghost.position
 	player.lighter.set_haunted(true)
@@ -624,8 +672,12 @@ func _start_ghost_animation(node: Node) -> void:
 		_start_ghost_animation(child)
 
 func _advance_ghost(delta: float) -> void:
+	for event in haunt_events:
+		if event.done:
+			event["rearm"]=maxf(0,event.get("rearm",90.0)-delta)
+			if event.rearm<=0: event.done=false
 	haunt_cooldown = maxf(0, haunt_cooldown - delta)
-	if haunt_enabled and ghost_elapsed < 0 and haunt_cooldown <= 0:
+	if haunt_enabled and not unconscious and not player.climbing and not hud.note_panel.visible and ghost_elapsed < 0 and haunt_cooldown <= 0:
 		if haunt_delay >= 0.0:
 			haunt_delay -= delta
 			if haunt_delay <= 0.0:
@@ -637,15 +689,19 @@ func _advance_ghost(delta: float) -> void:
 					continue
 				if player.position.distance_to(event.at) < 2.5:
 					event.done = true
+					event["rearm"] = director.rearm()
 					haunt_delay = director.delay()
 					break
 	if ghost_elapsed < 0.0:
 		return
 	ghost_elapsed += delta
+	if active_ghost==5 and ghost_elapsed>=1.2 and not ghost_caused_blackout:
+		ghost_caused_blackout=true
+		_begin_blackout(director.blackout_duration())
 	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((haunt_duration - ghost_elapsed) / 1.2, 0.0, 1.0)
 	for material in ghost_materials:
 		material.albedo_color.a = alpha * 0.82
-	if active_ghost != 2:
+	if active_ghost not in [2,5]:
 		ghost.position = haunt_origin + player.global_basis.z * minf(ghost_elapsed * 0.10, 0.7)
 	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
@@ -665,6 +721,7 @@ func _find_target() -> StaticBody3D:
 	return null
 
 func _interact() -> void:
+	if unconscious: return
 	if not started or get_tree().paused:
 		return
 	if hud.note_panel.visible:
@@ -731,6 +788,8 @@ func _interact() -> void:
 			else:
 				_finish_chapter()
 
+	_save_progress()
+
 func _target_description(target: StaticBody3D) -> String:
 	var descriptions := {"lighter":"Ambil korek","book":"Baca catatan","key":"Ambil kunci","door":"Buka pintu arsip","fuse":"Ambil sekring","fusebox":"Periksa panel listrik","power_gate":"Periksa pintu listrik","dial":"Putar angka peti","chest":"Buka peti kunci"}
 	return descriptions.get(str(target.get_meta("kind")),"Periksa")
@@ -774,14 +833,18 @@ func _show_chapter_ending(title: String, body: String, button: String) -> void:
 	hud.set_playing(false)
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_refresh_save_menu()
+	_save_progress()
 
 func pick_up_lighter() -> void:
 	player.lighter.acquire()
 	if is_instance_valid(lighter_pickup):
 		lighter_pickup.queue_free()
+	_save_progress()
 	hud.show_message("Korek ditemukan. Periksa panel dekat pintu masuk dan catatan di ruang sebelah kiri.")
 
 func _set_candle(candle: StaticBody3D, lit: bool) -> void:
+	if candle.get_meta("lit") == lit: return
 	if lit:
 		first_candle_lit = true
 	candle.set_meta("lit", lit)
@@ -789,3 +852,139 @@ func _set_candle(candle: StaticBody3D, lit: bool) -> void:
 	candle.get_node("Flame").visible = lit
 	lit_candles += 1 if lit else -1
 	hud.show_message("Lilin menyala." if lit else "Lilin dipadamkan.")
+
+	_save_progress()
+
+func _default_spawn() -> Vector3:
+	return Vector3(0,.05,.65)
+
+func _refresh_save_menu() -> void:
+	hud.configure_save_menu(not saved_progress.is_empty(), 2 if saved_progress.get("scene","").ends_with("chapter2.tscn") else 1, started, chapter_finished)
+
+func _start_requested() -> void:
+	if not started and not saved_progress.is_empty():
+		hud.new_game_dialog.popup_centered()
+		return
+	begin_game()
+
+func _continue_game() -> void:
+	if started or saved_progress.is_empty(): return
+	# Reload even when the chapter matches so the world always starts clean.
+	get_tree().set_meta("saved_game_restore",saved_progress)
+	get_tree().paused = false
+	get_tree().change_scene_to_file(saved_progress.scene)
+
+func _save_and_quit() -> void:
+	if started and not _save_progress(): return
+	get_tree().quit()
+
+func _world_save_data() -> Dictionary:
+	var candles: Array = []
+	for child in get_children():
+		if child is StaticBody3D and child.get_meta("kind","") == "candle":
+			candles.append(bool(child.get_meta("lit")))
+	var encounters: Array = []
+	for event in haunt_events:
+		encounters.append({"enabled":event.enabled,"done":event.done,"rearm":event.get("rearm",0.0)})
+	return {"candles":candles,"first_candle":first_candle_lit,"encounters":encounters,"ghost_seen":ghost_seen,"cooldown":maxf(haunt_cooldown,22.0 if ghost_elapsed>=0 or haunt_delay>=0 else 0)}
+
+func _snapshot() -> Dictionary:
+	var lighter = player.lighter
+	var position := save_anchor
+	return {"version":SaveGame.VERSION,"scene":scene_file_path,"elapsed":chapter_time,"finished":chapter_finished,
+		"chapter":chapter.save_data(),"world":_world_save_data(),
+		"player":{"position":[position.x,position.y,position.z],"yaw":player.rotation.y,"pitch":blackout_pitch if unconscious else player.camera.rotation.x,
+			"lighter":{"state":1 if lighter.state==4 else int(lighter.state),"heat":lighter.heat_seconds,"cooldown":lighter.cooldown_remaining,"extinguished":lighter.has_extinguished}}}
+
+func _save_progress() -> bool:
+	if not saving_enabled or not started or restoring: return true
+	autosave_elapsed = 0
+	if not save_store.write_game(_snapshot()):
+		hud.show_message("Progres belum tersimpan. "+save_store.last_error)
+		return false
+	return true
+
+func _restore_world(data: Dictionary) -> void:
+	lit_candles = 0
+	var index := 0
+	for child in get_children():
+		if child is StaticBody3D:
+			var kind: String = child.get_meta("kind","")
+			if kind == "candle":
+				var lit: bool = data.candles[index] if index<data.candles.size() else false
+				child.set_meta("lit",lit)
+				child.get_node("CandleLight").visible = lit
+				child.get_node("Flame").visible = lit
+				if lit: lit_candles += 1
+				index += 1
+			elif kind == "dial": child.get_node("Digit").text = str(chapter.digits[child.get_meta("index")])
+	if player.lighter.state != 0 and is_instance_valid(lighter_pickup): lighter_pickup.queue_free()
+	if chapter.has_fuse and is_instance_valid(fuse_pickup): fuse_pickup.queue_free()
+	if chapter.power_on:
+		if is_instance_valid(power_gate): power_gate.queue_free()
+		if is_instance_valid(north_gate): north_gate.queue_free()
+		for light in emergency_lights: light.visible = true
+	first_candle_lit = data.first_candle
+	ghost_seen = data.ghost_seen
+	haunt_cooldown = data.cooldown
+	for i in mini(haunt_events.size(),data.encounters.size()):
+		haunt_events[i].enabled = data.encounters[i].enabled
+		haunt_events[i].done = data.encounters[i].done
+		haunt_events[i]["rearm"] = data.encounters[i].get("rearm",90.0)
+
+func _restore_snapshot(data: Dictionary) -> void:
+	restoring = true
+	restored_from_save = true
+	chapter.restore_data(data.chapter)
+	has_key = chapter.has_key
+	chapter_time = data.elapsed
+	var p: Dictionary = data.player
+	player.position = Vector3(p.position[0],p.position[1],p.position[2])
+	save_anchor = player.position
+	player.rotation.y = p.yaw
+	player.camera.rotation.x = clampf(p.pitch,-1.35,1.35)
+	player.lighter.state = int(p.lighter.state)
+	player.lighter.heat_seconds = p.lighter.heat
+	player.lighter.cooldown_remaining = p.lighter.cooldown
+	player.lighter.has_extinguished = p.lighter.extinguished
+	player.block_hold_until_release = Input.is_action_pressed("lighter")
+	player.velocity = Vector3.ZERO
+	_restore_world(data.world)
+	player._update_flame(0)
+	begin_game()
+	if data.finished: _finish_chapter()
+	restoring = false
+
+func _begin_blackout(duration: float) -> void:
+	if unconscious or player.climbing or hud.note_panel.visible: return
+	unconscious=true
+	blackout_elapsed=0
+	blackout_duration=clampf(duration,5,10)
+	blackout_pitch=player.camera.rotation.x
+	player.cancel_actions()
+	player.input_enabled=false
+	player.velocity=Vector3.ZERO
+	player.touch_move=Vector2.ZERO
+	player.touch_look=Vector2.ZERO
+	player.lighter.extinguish("presence")
+	hud.touch.reset()
+	hud.set_prompt("interact", "")
+	haptics.play("ghost")
+	_save_progress()
+
+func _advance_blackout(delta: float) -> void:
+	if not unconscious: return
+	blackout_elapsed+=delta
+	var fall:=clampf(blackout_elapsed/.65,0,1)
+	var wake:=clampf((blackout_elapsed-(blackout_duration-.8))/.8,0,1)
+	hud.set_blackout(minf(fall,1-wake))
+	player.camera.position.y=lerpf(1.61,.58,fall*(1-wake))
+	player.camera.rotation.x=lerpf(blackout_pitch,-.85,fall*(1-wake))
+	if blackout_elapsed>=blackout_duration:
+		unconscious=false
+		hud.set_blackout(0)
+		player.camera.position.y=1.61
+		player.camera.rotation.x=blackout_pitch
+		player.cancel_actions()
+		player.input_enabled=true
+		haunt_cooldown=maxf(haunt_cooldown,12)

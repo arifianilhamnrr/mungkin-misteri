@@ -278,7 +278,7 @@ func _on_strike(failed: bool) -> void:
 func _on_extinguished(reason: String) -> void:
 	if reason == "heat":
 		haptic_requested.emit("overheat")
-		message_requested.emit("Tangan kepanasan.")
+		message_requested.emit("Api padam.")
 	elif reason == "wind":
 		message_requested.emit("Api padam.")
 	flame_light.visible = false

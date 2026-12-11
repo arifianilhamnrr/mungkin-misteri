@@ -87,3 +87,14 @@ https://sketchfab.com/3d-models/blood-pool-location-cc522076671a436a990d680d4241
 CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 Runtime: blood_pool.scn, blood_pool_navigation.res
 Changes: authored layout and transforms preserved; 512 px texture cap, generated visual LODs, static collision and upper-floor navigation. Gameplay props and door interactions added in Chapter 2. Original GLB unchanged.
+
+Creepy Doll Head — MacDesigns (https://sketchfab.com/MacDesigns)
+https://sketchfab.com/3d-models/creepy-doll-head-05466f98b03e4a6bb35ee0d89d02ed18
+CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/), as embedded in the source GLB.
+Runtime: doll_head.scn. Changes: decimated to approximately 12,000 triangles,
+512 px textures, generated LODs, normalized origin. Floating blackout apparition.
+
+Creeping Flesh Creature / Flyboy Zombie — user-provided downloads
+No author or license embedded in the GLBs. Originals and derived runtime files stay local.
+Runtime: creeping_flesh.scn, flyboy.scn. Changes: approximately 18,000 / 15,000
+triangles, 512 px textures, generated LODs, normalized origin. Static apparitions.

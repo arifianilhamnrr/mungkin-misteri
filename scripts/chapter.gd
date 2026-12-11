@@ -33,3 +33,14 @@ func open_chest() -> String:
 		return "Angka belum cocok. Putar tiga roda sesuai urutan kesaksian I, II, dan III."
 	has_key = true
 	return "Peti terbuka. Kunci arsip ditemukan. Pergi ke pintu arsip bawah di ujung utara."
+
+func save_data() -> Dictionary:
+	return {"has_fuse":has_fuse,"power_on":power_on,"has_key":has_key,"witnesses":witnesses.keys(),"digits":digits.duplicate()}
+func restore_data(data: Dictionary) -> void:
+	has_fuse=data.has_fuse
+	power_on=data.power_on
+	has_key=data.has_key
+	witnesses.clear()
+	for id in data.witnesses:
+		if id is String and id.begins_with("witness_") and NOTES.has(id): witnesses[id]=true
+	for i in 3: digits[i]=int(data.digits[i])

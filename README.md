@@ -44,6 +44,22 @@ Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
 Jeda menghentikan gerakan tangga, musik, SFX, dan waktu permainan. Nyala korek
 tetap menghitung panas saat memanjat atau membaca, seperti saat berjalan biasa.
 
+## Save game
+
+Progres disimpan otomatis saat mulai, setiap 15 detik, setelah interaksi/puzzle,
+saat jeda, aplikasi masuk latar, dan sebelum keluar. Gunakan **SIMPAN & KELUAR**
+di menu jeda; saat membuka game kembali, pilih **LANJUTKAN • CHAPTER 1/2**.
+**MAIN BARU** meminta konfirmasi sebelum mengganti progres sebelumnya.
+
+Satu slot menyimpan chapter, posisi/pandangan pada pijakan terakhir, barang,
+catatan, puzzle, lilin, pintu terbuka, serta panas/pendinginan korek. Saat memanjat,
+posisi simpan menggunakan pijakan terakhir. Nyala baru tetap memerlukan hold baru.
+Berkas JSON versi 1 berada di `user://savegame.json`, dengan cadangan `.bak`.
+Save rusak mencoba cadangan; kegagalan menulis ditampilkan dan membatalkan keluar.
+Penyimpanan lokal per perangkat; belum ada sinkronisasi lintas perangkat.
+
+Skrip CLI `--script` menonaktifkan save pemain; tes save memakai lokasi uji terpisah.
+
 ## Kontrol
 
 | Perangkat | Bergerak / melihat | Interaksi | Korek | Jeda |
@@ -57,17 +73,26 @@ Segitiga/Y tidak menyalakan korek. Petunjuk otomatis mengikuti perangkat terakhi
 Penyalaan memiliki kegagalan acak: normal 12%, saat penampakan 68%. Setiap kegagalan
 atau api padam memerlukan pelepasan tombol dan hold baru. Hold normal 0,85 detik,
 saat penampakan 1,35 detik. Bergerak cepat memadamkan api. Batas panas 40 detik dan
-jeda pendinginan 5 detik; timer baru muncul setelah api pertama padam.
+jeda pendinginan 5 detik. Tidak ada indikator panas, hitungan detik, atau pesan
+“Tangan kepanasan”; api padam tanpa penjelasan panas. Getaran stik tetap dipicu.
 
 Rumble standar dikirim ke stik aktif saat percikan, api menyala, penampakan, dan
 kepanasan. Belum diuji pada stik fisik; tidak menggunakan adaptive trigger.
 
 ## Penampakan dan audio
 
-Setiap permainan memilih 4–6 lokasi potensial dari tujuh kandidat di kedua jalur.
-Jenis hantu tidak langsung berulang, delay 0,7–2,1 detik, durasi 4,8–8,5 detik,
-dan jeda antarkemunculan 24–44 detik. Ini penampakan dengan gerak sederhana,
+Setiap permainan memilih 6–7 lokasi potensial dari tujuh kandidat di kedua jalur.
+Jeda antarkemunculan 12–22 detik; lokasi dapat aktif lagi setelah 60–90 detik.
+Enam jenis model dipilih melalui giliran yang diacak, tanpa pengulangan langsung.
+Delay 0,7–2,1 detik dan durasi penampakan 4,8–8,5 detik. Ini penampakan dengan gerak sederhana,
 belum AI mengejar. Model Resident Evil merupakan tubuh tergeletak tanpa rig.
+Tiga tambahan: Creeping Flesh, Flyboy Zombie, dan Creepy Doll Head. Ketiganya statis,
+dengan versi ringan sekitar 18 ribu, 15 ribu, dan 12 ribu segitiga serta tekstur 512 px.
+Kepala boneka melayang dan membuat pemain pingsan acak 5–10 detik setelah terlihat.
+Kamera turun dan pandangan menghitam, korek padam, gerak/interaksi terkunci sampai sadar.
+Pemain bangun di posisi yang sama; jeda menghentikan durasi pingsan. Penampakan baru
+menunggu ketika pemain membaca atau memanjat. Loading saat pingsan mengembalikan
+pemain dalam keadaan sadar pada pijakan terakhir.
 
 Dua rekaman pengguna menjadi ambience berulang: Wind sebagai latar; Designed
 bergelombang pelan saat eksplorasi, naik saat ketegangan/penampakan, lalu turun.
@@ -146,6 +171,16 @@ blender --background --factory-startup --disable-autoexec --python tools/prepare
 godot --headless --path . --script tools/prepare_assets.gd -- --military
 ```
 
+Tiga unduhan hantu baru dapat diolah ulang dengan:
+
+```sh
+blender --background --factory-startup --disable-autoexec --python tools/prepare_extra_ghosts.py
+godot --headless --path . --script tools/prepare_assets.gd -- --extra-ghosts
+```
+
+Creeping Flesh dan Flyboy tetap lokal karena lisensi tidak tertanam di GLB.
+Creepy Doll Head menyertakan lisensi CC BY 4.0 dari metadata sumber.
+
 ## Pemeriksaan
 
 ```sh
@@ -159,6 +194,8 @@ godot --headless --path . --script tests/sfx_test.gd
 godot --headless --path . --script tests/chapter2_test.gd
 godot --headless --path . --script tests/chapter_transition_test.gd
 godot --headless --path . --script tests/door_test.gd
+godot --headless --path . --script tests/save_game_test.gd
+godot --headless --path . --script tests/haunt_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.
