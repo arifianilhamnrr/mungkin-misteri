@@ -8,6 +8,7 @@ signal start_requested
 signal interact_requested
 signal lighter_hold_changed(pressed: bool)
 signal pause_requested
+const UISkin = preload("res://scripts/ui_skin.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
 var blackout: ColorRect
 var profile
@@ -24,8 +25,7 @@ var prompt_group: CenterContainer
 var prompt: Label
 var prompt_icon: TextureRect
 var toast: Label
-var hold_track: ColorRect
-var hold_fill: ColorRect
+var hold_track: ProgressBar
 var touch
 var note_panel: Control
 var note_title: Label
@@ -39,6 +39,7 @@ var prompt_action := "interact"
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var canvas := Control.new()
+	canvas.theme=UISkin.theme()
 	canvas.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
@@ -52,7 +53,7 @@ func _ready() -> void:
 	prompt_group = CenterContainer.new()
 	prompt_group.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	prompt_group.position = Vector2(-370, -132)
-	prompt_group.size = Vector2(740, 64)
+	prompt_group.size = Vector2(740, 76)
 	prompt_group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(prompt_group)
 	var prompt_stack := VBoxContainer.new()
@@ -63,21 +64,17 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 10)
 	prompt_stack.add_child(row)
 	prompt_icon = TextureRect.new()
-	prompt_icon.custom_minimum_size = Vector2(42, 42)
+	prompt_icon.custom_minimum_size = Vector2(62, 52)
 	prompt_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	prompt_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(prompt_icon)
 	prompt = _label("", 19, Color(0.91, 0.86, 0.77))
 	row.add_child(prompt)
-	hold_track = ColorRect.new()
-	hold_track.custom_minimum_size = Vector2(180, 3)
-	hold_track.color = Color(0.16, 0.15, 0.13)
+	hold_track = ProgressBar.new()
+	hold_track.show_percentage=false
+	hold_track.custom_minimum_size = Vector2(196, 18)
 	hold_track.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	prompt_stack.add_child(hold_track)
-	hold_fill = ColorRect.new()
-	hold_fill.color = Color(0.77, 0.62, 0.40)
-	hold_fill.size.y = 3
-	hold_track.add_child(hold_fill)
 	hold_track.visible = false
 	prompt_group.visible = false
 	toast = _label("", 17, Color(0.80, 0.77, 0.70))
@@ -108,6 +105,8 @@ func bind_profile(input_profile) -> void:
 	_refresh_profile()
 
 func icon_texture(id: String) -> Texture2D:
+	var supplied:=UISkin.icon(id)
+	if supplied!=null: return supplied
 	if not icon_cache.has(id):
 		var image := Image.new()
 		var result := image.load_svg_from_string(FileAccess.get_file_as_string("res://assets/ui/input/" + id + ".svg"))
@@ -124,7 +123,7 @@ func _refresh_profile() -> void:
 		touch.reset()
 	prompt_icon.texture = icon_texture(profile.icon(prompt_action))
 	if touch_enabled:
-		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan API untuk menyalakan korek. Ketuk untuk memadamkan.\nAMBIL untuk mengambil benda dan menyalakan lilin."
+		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan ikon korek untuk menyalakan api; ketuk untuk memadamkan.\nAMBIL untuk berinteraksi   /   Tahan LARI untuk bergerak cepat."
 	elif profile.kind == "keyboard":
 		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Esc untuk jeda"
 	else:
@@ -138,7 +137,7 @@ func _apply_layout() -> void:
 	prompt_group.offset_left = -350
 	prompt_group.offset_right = 350
 	prompt_group.offset_top = top
-	prompt_group.offset_bottom = top + 64
+	prompt_group.offset_bottom = top + 76
 	toast.offset_left = -320
 	toast.offset_right = 320
 	toast.offset_top = -118 if touch_enabled else -65
@@ -169,31 +168,42 @@ func _build_menu(canvas: Control) -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(center)
+	var frame:=PanelContainer.new()
+	frame.name="SuppliedMenuPanel"
+	frame.add_theme_stylebox_override("panel",UISkin.panel_style(true))
+	frame.custom_minimum_size.x=724
+	center.add_child(frame)
 	var stack := VBoxContainer.new()
 	stack.custom_minimum_size.x = 620
-	stack.add_theme_constant_override("separation", 24)
-	center.add_child(stack)
-	menu_title = _label("Rumah Singgah", 52, Color(0.88, 0.85, 0.78))
+	stack.add_theme_constant_override("separation", 10)
+	frame.add_child(stack)
+	menu_title = _label("Rumah Singgah", 48, Color(0.88, 0.85, 0.78))
 	stack.add_child(menu_title)
-	stack.add_child(_label("Catatan yang Hilang", 21, Color(0.70, 0.65, 0.55)))
-	controls_label = _label("", 18, Color(0.72, 0.70, 0.65))
-	controls_label.add_theme_constant_override("line_spacing", 10)
+	menu_title.add_theme_font_override("font",UISkin.heading_font())
+	stack.add_child(_label("Catatan yang Hilang", 19, Color("b9ad98")))
+	stack.add_child(UISkin.divider())
+	controls_label = _label("", 17, Color(0.72, 0.70, 0.65))
+	controls_label.add_theme_constant_override("line_spacing", 7)
+	controls_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(controls_label)
 	continue_button=Button.new()
 	continue_button.text="LANJUTKAN"
-	continue_button.custom_minimum_size.y=54
+	continue_button.custom_minimum_size.y=66
+	UISkin.decorate_button(continue_button)
 	continue_button.visible=false
 	continue_button.pressed.connect(func(): continue_requested.emit())
 	stack.add_child(continue_button)
 	start_button = Button.new()
 	start_button.text = "MASUK"
-	start_button.custom_minimum_size.y = 54
+	start_button.custom_minimum_size.y = 66
+	UISkin.decorate_button(start_button)
 	start_button.pressed.connect(func(): start_requested.emit())
 	stack.add_child(start_button)
 	start_button.grab_focus()
 	save_quit_button=Button.new()
 	save_quit_button.text="KELUAR"
-	save_quit_button.custom_minimum_size.y=54
+	save_quit_button.custom_minimum_size.y=66
+	UISkin.decorate_button(save_quit_button)
 	save_quit_button.pressed.connect(func(): save_quit_requested.emit())
 	stack.add_child(save_quit_button)
 	var footer:=HBoxContainer.new()
@@ -204,10 +214,14 @@ func _build_menu(canvas: Control) -> void:
 	footer.add_child(version)
 	update_button=Button.new()
 	update_button.text="PEMBARUAN"
-	update_button.custom_minimum_size=Vector2(190,44)
+	update_button.custom_minimum_size=Vector2(220,50)
+	UISkin.decorate_button(update_button,true)
 	update_button.pressed.connect(func(): update_requested.emit())
 	footer.add_child(update_button)
 	new_game_dialog=ConfirmationDialog.new()
+	new_game_dialog.theme=UISkin.theme()
+	new_game_dialog.get_ok_button().custom_minimum_size=Vector2(180,54)
+	new_game_dialog.get_cancel_button().custom_minimum_size=Vector2(140,54)
 	new_game_dialog.title="Mulai permainan baru?"
 	new_game_dialog.dialog_text="Progres tersimpan akan diganti setelah permainan baru dimulai."
 	new_game_dialog.ok_button_text="MAIN BARU"
@@ -231,23 +245,28 @@ func _build_note(canvas: Control) -> void:
 	note_panel.anchor_right = 0.88
 	note_panel.anchor_top = 0.10
 	note_panel.anchor_bottom = 0.90
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.12, 0.105, 0.08)
-	style.content_margin_left = 30
-	style.content_margin_right = 30
-	style.content_margin_top = 25
-	style.content_margin_bottom = 25
+	var style := UISkin.panel_style()
 	note_panel.add_theme_stylebox_override("panel", style)
 	canvas.add_child(note_panel)
+	var paper_shade:=ColorRect.new()
+	paper_shade.color=Color(.014,.012,.012,.96)
+	paper_shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	paper_shade.show_behind_parent=true
+	note_panel.add_child(paper_shade)
+	note_panel.visibility_changed.connect(_refresh_profile)
 	var stack := VBoxContainer.new()
 	stack.add_theme_constant_override("separation", 18)
 	note_panel.add_child(stack)
 	note_title = _label("CATATAN PENGELOLA", 23, Color(0.88, 0.78, 0.61))
 	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stack.add_child(note_title)
+	note_title.add_theme_font_override("font",UISkin.heading_font())
+	stack.add_child(UISkin.divider())
 	var body := _label("Mereka datang dengan keyakinan yang berbeda. Ketika api membesar, mereka saling membangunkan dan membuka kamar satu per satu.\n\nSeseorang telah menghapus nama orang yang terakhir kembali ke dalam bangunan.", 20, Color(0.85, 0.80, 0.69))
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_font_override("font",UISkin.reading_font())
+	body.add_theme_constant_override("line_spacing",5)
 	note_body = body
 	note_scroll = ScrollContainer.new()
 	note_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -255,7 +274,9 @@ func _build_note(canvas: Control) -> void:
 	stack.add_child(note_scroll)
 	note_scroll.add_child(body)
 	var close := Button.new()
-	close.text = "Tutup"
+	close.text = "TUTUP CATATAN"
+	close.custom_minimum_size.y=60
+	UISkin.decorate_button(close)
 	close.pressed.connect(func(): interact_requested.emit())
 	stack.add_child(close)
 	note_panel.visible = false
@@ -279,7 +300,7 @@ func show_message(text: String) -> void:
 
 func update_lighter(lighter, _speed: float) -> void:
 	hold_track.visible = lighter.state == 4
-	hold_fill.size.x = 180.0 * lighter.ignition_progress()
+	hold_track.value = 100.0 * lighter.ignition_progress()
 
 func _process(delta: float) -> void:
 	if note_panel.visible:

@@ -1,0 +1,6 @@
+{
+  "source": "User-created UI assets supplied by the project owner",
+  "archive": "rumah_singgah_ui_assets.zip",
+  "sha256": "775412b311db83fc9328a9c4bf31806177a21c3b7a29cdc33f7ae320305c8502",
+  "changes": "Original PNGs preserved; nine-slice styling and layout are implemented in Godot."
+}

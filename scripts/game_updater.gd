@@ -1,5 +1,6 @@
 extends Node
 ## Downloads verified releases only. Installation always follows an explicit button press.
+const UISkin=preload("res://scripts/ui_skin.gd")
 signal status_changed(text: String)
 const REPO := "https://github.com/arifianilhamnrr/mungkin-misteri"
 const FEED := REPO+"/releases/latest/download/update-manifest.json"
@@ -87,6 +88,7 @@ func _build_panel() -> void:
 	layer.layer=40
 	add_child(layer)
 	panel=ConfirmationDialog.new()
+	panel.theme=UISkin.theme()
 	panel.title="Pembaruan Rumah Singgah"
 	panel.min_size=Vector2i(560,250)
 	panel.cancel_button_text="TUTUP"

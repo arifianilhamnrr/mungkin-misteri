@@ -1,0 +1,6 @@
+{
+  "source": "Android touch UI created and supplied by the project owner",
+  "archive": "rumah_singgah_android_touch_ui.zip",
+  "sha256": "738a6878e1cae9ceb76490a19cf299ef57974b90b7c1606c5c797f6ff06692ea",
+  "changes": "Original PNGs preserved; button, joystick and layout behavior implemented in Godot."
+}

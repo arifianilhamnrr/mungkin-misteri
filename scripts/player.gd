@@ -28,6 +28,7 @@ var view_rig: Node3D
 var right_hand: Node3D
 var left_hand: Node3D
 var hand_fill: OmniLight3D
+var touch_sprinting := false
 var touch_lighter_held := false
 var block_hold_until_release := false
 var spark_time := 0.0
@@ -167,6 +168,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		analog_movement = false
 
 func cancel_actions() -> void:
+	touch_sprinting = false
 	touch_lighter_held = false
 	lighter.set_holding(false)
 	block_hold_until_release = Input.is_action_pressed("lighter")
@@ -206,7 +208,7 @@ func _physics_process(delta: float) -> void:
 		movement = touch_move.limit_length(1.0)
 		use_analog = true
 	var speed := ANALOG_MAX_SPEED if use_analog else STEADY_SPEED
-	if Input.is_action_pressed("move_fast"):
+	if Input.is_action_pressed("move_fast") or touch_sprinting:
 		speed = FAST_SPEED
 	var direction := global_basis * Vector3(movement.x, 0, movement.y)
 	var desired := direction * speed * (0.25 if reach_elapsed >= 0.0 else 1.0)

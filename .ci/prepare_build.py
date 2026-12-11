@@ -39,6 +39,7 @@ text=re.sub(r"buildTools\s*:\s*'[^']+'","buildTools         : '36.0.0'",text)
 text=re.sub(r"ndkVersion\s*:\s*'[^']+'",f"ndkVersion         : '{os.environ['BUILD_NDK_VERSION']}'",text)
 config.write_text(text)
 Path('android/.gdignore').touch()
+Path('android/.build_version').write_text('4.7.2.stable\n')
 # Editor-independent SDK configuration, only inside the ephemeral CI account.
 settings=Path(os.environ['APPDATA'])/'Godot/editor_settings-4.7.tres';settings.parent.mkdir(parents=True,exist_ok=True)
 java=Path(os.environ['JAVA_HOME']).as_posix();sdk=Path(os.environ['ANDROID_HOME']).as_posix()

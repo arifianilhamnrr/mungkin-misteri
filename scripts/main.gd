@@ -101,6 +101,8 @@ func _ready() -> void:
 	hud.interact_requested.connect(_interact)
 	hud.lighter_hold_changed.connect(func(pressed: bool):
 		player.touch_lighter_held = pressed and player.input_enabled)
+	hud.touch.sprint_hold_changed.connect(func(pressed: bool):
+		player.touch_sprinting=pressed and player.input_enabled)
 	hud.pause_requested.connect(_toggle_pause)
 	player.interaction_requested.connect(_interact)
 	player.pause_requested.connect(_toggle_pause)

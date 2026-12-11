@@ -60,6 +60,20 @@ Penyimpanan lokal per perangkat; belum ada sinkronisasi lintas perangkat.
 
 Skrip CLI `--script` menonaktifkan save pemain; tes save memakai lokasi uji terpisah.
 
+## Tampilan dan kontrol Android
+
+Menu, tombol, panel catatan, dialog pembaruan, serta ikon keyboard/PlayStation/Xbox
+memakai PNG buatan pengguna dari `rumah_singgah_ui_assets.zip`. Android memakai
+joystick dan tombol korek/interaksi/lari/pause dari `rumah_singgah_android_touch_ui.zip`.
+Gambar asli dipertahankan; panel/tombol memakai pembagian tepi agar tidak rusak saat
+layar berubah ukuran. Label aksi tetap dinamis. Aset jongkok/jurnal/periksa disimpan
+sebagai sumber; tombolnya belum ditampilkan karena aksi tersebut belum tersedia.
+
+Kontrol sentuh melacak setiap jari secara terpisah. Berjalan, melihat, menahan korek,
+dan lari dapat dipakai bersama. Melepas sentuhan, jeda, membaca catatan, atau beralih
+ke keyboard/stik membersihkan input agar tidak tertahan. Font judul/bacaan menggunakan
+Liberation Serif yang disertakan dengan lisensi OFL di `assets/ui/fonts`.
+
 ## Rilis dan pembaruan
 
 Rilis pertama: **0.1.0**. Workflow `.github/workflows/release.yml` membangun APK
