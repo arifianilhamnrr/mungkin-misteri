@@ -6,6 +6,10 @@ on:
         description: 'Version tag matching project.godot, for example v0.1.0'
         required: true
         default: v0.1.0
+      reuse_tests_from:
+        description: 'Optional completed run with passed tests; accepted only for workflow-only retries'
+        required: false
+        default: '' 
   push:
     tags: ['v*']
 permissions:
@@ -18,6 +22,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
+      TEST_REUSE_RUN: ${{ github.event.inputs.reuse_tests_from }}
       PYTHONUTF8: "1"
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
