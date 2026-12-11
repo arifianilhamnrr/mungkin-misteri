@@ -74,7 +74,7 @@ jobs:
         run: |
           $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = (Resolve-Path '.ci/work/android-release.jks').Path
           New-Item -ItemType Directory -Path build/android, build/windows -Force | Out-Null
-          python .ci/run_godot.py --headless --path . --export-release Android build/android/RumahSinggah.apk
+          python .ci/run_godot.py --headless --verbose --path . --export-release Android build/android/RumahSinggah.apk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python .ci/run_godot.py --headless --path . --export-release Windows build/windows/RumahSinggah.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
