@@ -12,7 +12,7 @@ if reuse:
     commit=run['head_sha']
     subprocess.run(['git','fetch','--depth','1','origin',commit],check=True)
     changed=subprocess.check_output(['git','diff','--name-only',commit,'HEAD'],text=True).splitlines()
-    allowed={'.github/workflows/release.yml','.ci/test_game.py','.ci/run_godot.py','.ci/smoke_windows.py'}
+    allowed={'.github/workflows/release.yml','.ci/test_game.py','.ci/run_godot.py','.ci/smoke_windows.py','.ci/publish_android.py'}
     if set(changed)<=allowed:
         print(f'Reusing PASSED game regression checks from run {reuse}; only release orchestration changed.',flush=True)
         raise SystemExit(0)

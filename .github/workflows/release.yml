@@ -89,6 +89,10 @@ jobs:
           }
           & "$env:ANDROID_HOME/build-tools/36.0.0/apksigner.bat" verify --verbose --print-certs build/android/RumahSinggah.apk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Publish verified Android APK first
+        working-directory: source
+        shell: pwsh
+        run: python .ci/publish_android.py
       - name: Sign and verify Windows executable
         working-directory: source
         shell: pwsh
@@ -105,10 +109,11 @@ jobs:
           $verified = Get-AuthenticodeSignature -FilePath $exePath
           $expected = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path assets/security/windows-signing.cer).Path)
           if ($verified.SignerCertificate.Thumbprint -ne $expected.Thumbprint) { throw 'Windows signer mismatch' }
-          # The certificate is intentionally self-signed. Pin the signer and reject
-          # damaged/unsupported signatures without changing the runner's trusted roots.
-          if ($verified.Status -notin @('Valid','NotTrusted')) { throw "Invalid Authenticode signature: $($verified.Status)" }
-          Write-Host "Pinned Windows signature verified ($($verified.Status)); no root certificate installation"
+          Write-Host "Verifying the self-signed certificate in the disposable machine store"
+          Import-Certificate -FilePath assets/security/windows-signing.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $verified = Get-AuthenticodeSignature -FilePath $exePath
+          Write-Host "Authenticode status: $($verified.Status) — $($verified.StatusMessage)"
+          if ($verified.Status -ne 'Valid') { throw "Invalid Authenticode signature: $($verified.StatusMessage)" }
           Copy-Item docs/INSTALL.txt build/windows/README.txt
           Copy-Item assets/security/windows-signing.cer build/windows/windows-signing.cer
           Copy-Item assets/runtime/ATTRIBUTION.txt build/windows/ASSET-CREDITS.txt
@@ -129,10 +134,13 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" *> $null
-          if ($LASTEXITCODE -eq 0) { throw 'This version already exists; increment the version before publishing again' }
-          $files = (Get-ChildItem build/release -File).FullName
-          gh release create "$env:RELEASE_TAG" @files --repo "$env:GITHUB_REPOSITORY" --target "$env:GITHUB_SHA" --title "Rumah Singgah $env:RELEASE_TAG" --notes-file docs/RELEASE-NOTES.md --latest
+          # Android was published earlier. Preserve that exact APK and append Windows/update assets.
+          $release = gh release view "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --json assets | ConvertFrom-Json
+          if ($release.assets.name -like '*windows-x64.zip') { throw 'Windows package for this version already exists' }
+          $files = (Get-ChildItem build/release -File | Where-Object { $_.Extension -ne '.apk' }).FullName
+          gh release upload "$env:RELEASE_TAG" @files --repo "$env:GITHUB_REPOSITORY" --clobber
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit "$env:RELEASE_TAG" --repo "$env:GITHUB_REPOSITORY" --notes-file docs/RELEASE-NOTES.md --latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Remove private signing files
         if: always()
