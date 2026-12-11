@@ -18,6 +18,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 60
     env:
+      PYTHONUTF8: "1"
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
     steps:
@@ -61,7 +62,7 @@ jobs:
         working-directory: source
         shell: pwsh
         run: |
-          & "$env:GODOT_EXE" --headless --path . --editor --import --quit
+          python .ci/run_godot.py --headless --path . --editor --import --quit
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python .ci/test_game.py
       - name: Export release APK and Windows application
@@ -73,10 +74,13 @@ jobs:
         run: |
           $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = (Resolve-Path '.ci/work/android-release.jks').Path
           New-Item -ItemType Directory -Path build/android, build/windows -Force | Out-Null
-          & "$env:GODOT_EXE" --headless --path . --export-release Android build/android/RumahSinggah.apk
+          python .ci/run_godot.py --headless --path . --export-release Android build/android/RumahSinggah.apk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$env:GODOT_EXE" --headless --path . --export-release Windows build/windows/RumahSinggah.exe
+          python .ci/run_godot.py --headless --path . --export-release Windows build/windows/RumahSinggah.exe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in @('build/android/RumahSinggah.apk','build/windows/RumahSinggah.exe','build/windows/RumahSinggah.pck')) {
+            if (!(Test-Path $file)) { throw "Export did not produce $file" }
+          }
           & "$env:ANDROID_HOME/build-tools/36.0.0/apksigner.bat" verify --verbose --print-certs build/android/RumahSinggah.apk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Sign and verify Windows executable
@@ -87,17 +91,18 @@ jobs:
         run: |
           $password = ConvertTo-SecureString $env:WINDOWS_PFX_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath .ci/work/windows-signing.pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
-          $signature = Set-AuthenticodeSignature -FilePath build/windows/RumahSinggah.exe -Certificate $cert -HashAlgorithm SHA256
-          $verified = Get-AuthenticodeSignature -FilePath build/windows/RumahSinggah.exe
+          $exePath = (Resolve-Path build/windows/RumahSinggah.exe).Path
+          $signature = Set-AuthenticodeSignature -FilePath $exePath -Certificate $cert -HashAlgorithm SHA256
+          $verified = Get-AuthenticodeSignature -FilePath $exePath
           $expected = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path assets/security/windows-signing.cer).Path)
           if ($verified.SignerCertificate.Thumbprint -ne $expected.Thumbprint) { throw 'Windows signer mismatch' }
           # Trust only in the disposable runner to validate the development certificate chain.
           Import-Certificate -FilePath assets/security/windows-signing.cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
-          if ((Get-AuthenticodeSignature build/windows/RumahSinggah.exe).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
+          if ((Get-AuthenticodeSignature $exePath).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
           Copy-Item docs/INSTALL.txt build/windows/README.txt
           Copy-Item assets/security/windows-signing.cer build/windows/windows-signing.cer
           Copy-Item assets/runtime/ATTRIBUTION.txt build/windows/ASSET-CREDITS.txt
-          $smoke = Start-Process -FilePath build/windows/RumahSinggah.exe -ArgumentList '--headless','--quit-after','3' -PassThru -Wait
+          $smoke = Start-Process -FilePath $exePath -ArgumentList '--headless','--quit-after','3' -PassThru -Wait
           if ($smoke.ExitCode -ne 0) { throw 'Windows release launch failed' }
       - name: Package updates, checksums and provenance
         working-directory: source

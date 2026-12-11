@@ -498,6 +498,8 @@ func _toggle_pause() -> void:
 func _input(event: InputEvent) -> void:
 	input_profile.observe(event)
 	if hud != null and hud.new_game_dialog.visible: return
+	var updater=get_node_or_null("/root/GameUpdater")
+	if updater!=null and updater.panel.visible: return
 	if event.is_action_pressed("pause_game"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
