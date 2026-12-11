@@ -27,7 +27,7 @@ for name,digest in FILES.items():
                 if base in needed:
                     with z.open(entry) as source,(dest/base).open('wb') as target:shutil.copyfileobj(source,target)
     file.unlink()
-exe=next(work.glob('*_win64.exe'))
+exe=next(work.glob('*_win64_console.exe'))
 with open(os.environ['GITHUB_ENV'],'a') as env:
     env.write(f'GODOT_EXE={exe}\nGODOT_TEMPLATES={dest}\n')
 print('Verified official Godot toolchain',VERSION,flush=True)
