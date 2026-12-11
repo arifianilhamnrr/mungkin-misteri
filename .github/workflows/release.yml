@@ -89,22 +89,27 @@ jobs:
         env:
           WINDOWS_PFX_PASSWORD: ${{ secrets.WINDOWS_PFX_PASSWORD }}
         run: |
+          Write-Host "Importing Windows signing key"
           $password = ConvertTo-SecureString $env:WINDOWS_PFX_PASSWORD -AsPlainText -Force
           $cert = Import-PfxCertificate -FilePath .ci/work/windows-signing.pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
           $exePath = (Resolve-Path build/windows/RumahSinggah.exe).Path
+          Write-Host "Signing Windows executable"
           $signature = Set-AuthenticodeSignature -FilePath $exePath -Certificate $cert -HashAlgorithm SHA256
+          Write-Host "Verifying Authenticode signer"
           $verified = Get-AuthenticodeSignature -FilePath $exePath
           $expected = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path assets/security/windows-signing.cer).Path)
           if ($verified.SignerCertificate.Thumbprint -ne $expected.Thumbprint) { throw 'Windows signer mismatch' }
           # Trust only in the disposable runner to validate the development certificate chain.
+          Write-Host "Checking the development certificate chain in the disposable runner"
           Import-Certificate -FilePath assets/security/windows-signing.cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
           if ((Get-AuthenticodeSignature $exePath).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
           Copy-Item docs/INSTALL.txt build/windows/README.txt
           Copy-Item assets/security/windows-signing.cer build/windows/windows-signing.cer
           Copy-Item assets/runtime/ATTRIBUTION.txt build/windows/ASSET-CREDITS.txt
           Copy-Item assets/ui/fonts/LIBERATION-LICENSE.txt build/windows/FONT-LICENSE.txt
-          $smoke = Start-Process -FilePath $exePath -ArgumentList '--headless','--quit-after','3' -PassThru -Wait
-          if ($smoke.ExitCode -ne 0) { throw 'Windows release launch failed' }
+          Write-Host "Authenticode verified; launching release smoke test"
+          python .ci/smoke_windows.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Package updates, checksums and provenance
         working-directory: source
         shell: pwsh
