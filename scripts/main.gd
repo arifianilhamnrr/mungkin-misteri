@@ -160,11 +160,11 @@ func _install_input() -> void:
 		event.axis_value = axes[action][1]
 		InputMap.action_add_event(action, event)
 	for action in {"interact": JOY_BUTTON_A,
-		"move_fast": JOY_BUTTON_LEFT_STICK, "pause_game": JOY_BUTTON_START}:
+		"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}:
 		var event := InputEventJoypadButton.new()
 		event.device = -1
 		event.button_index = {"interact": JOY_BUTTON_A,
-			"move_fast": JOY_BUTTON_LEFT_STICK, "pause_game": JOY_BUTTON_START}[action]
+			"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}[action]
 		InputMap.action_add_event(action, event)
 
 	var trigger := InputEventJoypadMotion.new()

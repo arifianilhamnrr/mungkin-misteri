@@ -103,9 +103,8 @@ func advance(delta: float, actual_horizontal_speed: float) -> void:
 				extinguished.emit("heat")
 				changed.emit()
 				return
-			fast_movement_seconds = fast_movement_seconds + delta if actual_horizontal_speed > WIND_SPEED else 0.0
-			if fast_movement_seconds >= WIND_GRACE_SECONDS:
-				extinguish("wind")
+			# Berlari tidak lagi mematikan korek; hanya panas/manual/hantu.
+			fast_movement_seconds = 0.0
 		State.COOLING:
 			cooldown_remaining = maxf(0.0, cooldown_remaining - delta)
 			heat_seconds = MAX_BURN_SECONDS * cooldown_remaining / COOLDOWN_SECONDS

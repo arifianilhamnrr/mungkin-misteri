@@ -1,10 +1,7 @@
-Versi awal **Rumah Singgah — Catatan yang Hilang**.
+**Rumah Singgah — Catatan yang Hilang v0.1.1**
 
-- Dua chapter horor first person, puzzle dan catatan bertema moderasi beragama.
-- Korek, lilin, enam variasi model penampakan lokal, dan efek pingsan kepala boneka.
-- Keyboard/mouse, stik PlayStation/Xbox, dan kontrol sentuh Android.
-- Autosave dan Lanjutkan, termasuk progres Chapter 2.
-- Pembaruan dari dalam aplikasi: OS otomatis, unduhan, verifikasi tanda tangan dan pemasangan.
+- Berlari tidak lagi mematikan korek. Korek hanya mati karena terlalu panas, ditekan manual, atau gangguan hantu.
+- Stik gamepad: tahan **L1** untuk berlari (sebelumnya L3).
 
 **Android:** unduh APK, buka dan konfirmasi pemasangan. Android 7+ / ARM64 atau ARMv7.
 **Windows:** unduh ZIP Windows x64, ekstrak seluruh isinya, lalu jalankan `RumahSinggah.exe`.
@@ -16,4 +13,4 @@ Manifest updater dan SHA256SUMS ditandatangani RSA-SHA256. Sertifikat publik dis
 Update dipasang di atas versi lama agar save tetap ada. Windows memerlukan folder yang
 bisa ditulis. Android tetap membutuhkan konfirmasi installer sistem; tidak ada pemasangan diam-diam.
 
-Versi awal untuk uji coba. Lihat [panduan pemasangan](https://github.com/arifianilhamnrr/mungkin-misteri/blob/main/docs/INSTALL.txt).
+Lihat [panduan pemasangan](https://github.com/arifianilhamnrr/mungkin-misteri/blob/main/docs/INSTALL.txt).

@@ -127,7 +127,7 @@ func _refresh_profile() -> void:
 	elif profile.kind == "keyboard":
 		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Esc untuk jeda"
 	else:
-		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nL3 bergerak cepat   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Options" if profile.kind == "playstation" else "Menu"]
+		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nTahan L1 untuk lari   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Options" if profile.kind == "playstation" else "Menu"]
 	if not menu_context_text.is_empty():
 		controls_label.text = menu_context_text
 	_apply_layout()
