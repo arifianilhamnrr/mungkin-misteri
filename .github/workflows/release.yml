@@ -102,6 +102,7 @@ jobs:
           Copy-Item docs/INSTALL.txt build/windows/README.txt
           Copy-Item assets/security/windows-signing.cer build/windows/windows-signing.cer
           Copy-Item assets/runtime/ATTRIBUTION.txt build/windows/ASSET-CREDITS.txt
+          Copy-Item assets/ui/fonts/LIBERATION-LICENSE.txt build/windows/FONT-LICENSE.txt
           $smoke = Start-Process -FilePath $exePath -ArgumentList '--headless','--quit-after','3' -PassThru -Wait
           if ($smoke.ExitCode -ne 0) { throw 'Windows release launch failed' }
       - name: Package updates, checksums and provenance

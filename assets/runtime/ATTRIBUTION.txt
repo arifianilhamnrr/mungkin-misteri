@@ -98,3 +98,9 @@ Creeping Flesh Creature / Flyboy Zombie — user-provided downloads
 No author or license embedded in the GLBs. Originals and derived runtime files stay local.
 Runtime: creeping_flesh.scn, flyboy.scn. Changes: approximately 18,000 / 15,000
 triangles, 512 px textures, generated LODs, normalized origin. Static apparitions.
+
+Interface art — created and supplied by the project owner
+rumah_singgah_ui_assets.zip / rumah_singgah_android_touch_ui.zip
+Original PNGs preserved. Godot nine-slice panels/buttons, dynamic labels and multitouch controls.
+Font: Liberation Serif (Regular/Bold), SIL Open Font License 1.1.
+Full font copyright and license: assets/ui/fonts/LIBERATION-LICENSE.txt (FONT-LICENSE.txt in Windows ZIP).
