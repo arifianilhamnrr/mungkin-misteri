@@ -33,6 +33,8 @@ props=android/'gradle/wrapper/gradle-wrapper.properties'
 checksum=os.environ['GRADLE_DISTRIBUTION_SHA256']
 if not re.fullmatch('[0-9a-f]{64}',checksum):raise SystemExit('Invalid Gradle digest')
 props.write_text(props.read_text()+f'\ndistributionSha256Sum={checksum}\n')
+gradle_properties=android/'gradle.properties'
+gradle_properties.write_text(gradle_properties.read_text()+'\norg.gradle.daemon=false\n')
 # Reuse the installed NDK/build tools; Godot's prebuilt native libraries are unchanged.
 config=android/'config.gradle';text=config.read_text()
 text=re.sub(r"buildTools\s*:\s*'[^']+'","buildTools         : '36.0.0'",text)
