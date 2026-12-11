@@ -15,6 +15,7 @@ var restoring := false
 var saved_progress: Dictionary = {}
 var autosave_elapsed := 0.0
 var save_anchor := Vector3.ZERO
+var menu_audio
 var music
 var director = Director.new()
 var haunt_enabled := true
@@ -86,6 +87,10 @@ func _ready() -> void:
 	input_profile.changed.connect(_on_profile_changed)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	player.haptic_requested.connect(haptics.play)
+	menu_audio=get_node_or_null("/root/MenuBgm")
+	if menu_audio==null:
+		menu_audio=preload("res://scripts/menu_music.gd").new()
+		add_child(menu_audio)
 	music = Music.new()
 	add_child(music)
 	_make_ghost()
@@ -120,6 +125,7 @@ func _ready() -> void:
 		_restore_snapshot(restore_packet)
 	else:
 		_apply_chapter_handoff()
+	if not started: menu_audio.enter_menu()
 
 func _install_input() -> void:
 	if get_tree().has_meta("controls_installed"):
@@ -464,7 +470,9 @@ func begin_game() -> void:
 			get_tree().paused = false
 			get_tree().change_scene_to_file(next_scene)
 		return
-	if not started: music.start()
+	if not started:
+		menu_audio.leave_menu()
+		music.start()
 	started = true
 	_refresh_save_menu()
 	get_tree().paused = false
@@ -878,6 +886,7 @@ func _start_requested() -> void:
 
 func _continue_game() -> void:
 	if started or saved_progress.is_empty(): return
+	menu_audio.leave_menu()
 	# Reload even when the chapter matches so the world always starts clean.
 	get_tree().set_meta("saved_game_restore",saved_progress)
 	get_tree().paused = false

@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 GameUpdater="*res://scripts/game_updater.gd"
+MenuBgm="*res://scripts/menu_music.gd"
 
 [editor_plugins]
 

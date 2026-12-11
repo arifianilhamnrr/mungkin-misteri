@@ -15,6 +15,14 @@
       "origin": "User-provided Epidemic Sound download",
       "license": "Not included in public repository; obtain appropriate license from source",
       "runtime": "designed.ogg"
+    },
+    {
+      "role": "main_menu",
+      "original_filename": "rumah_singgah_menu_bgm.ogg",
+      "original_sha256": "7dc319ef204ca11cf0fe875eeb9b9e6714f2b90aa96702c3f268db530fbf9126",
+      "origin": "User-provided menu BGM from rumah_singgah_menu_bgm_ogg.zip",
+      "license": "User-provided audio; retained locally and included only in encrypted build inputs",
+      "runtime": "menu.ogg"
     }
   ]
 }

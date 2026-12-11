@@ -123,6 +123,20 @@ jeda pendinginan 5 detik. Tidak ada indikator panas, hitungan detik, atau pesan
 Rumble standar dikirim ke stik aktif saat percikan, api menyala, penampakan, dan
 kepanasan. Belum diuji pada stik fisik; tidak menggunakan adaptive trigger.
 
+## BGM menu awal
+
+`rumah_singgah_menu_bgm.ogg` dari pengguna diputar berulang hanya pada menu awal.
+Volume naik perlahan saat menu tampil dan turun selama satu detik saat Mulai atau
+Lanjutkan dipilih. Pemutar bertahan saat scene berganti agar fade tetap selesai.
+BGM menu tidak dimulai lagi pada jeda, dan berhenti sementara ketika aplikasi
+kehilangan fokus. Ambience Wind/Designed tetap digunakan selama permainan.
+Audio menu tetap lokal dan dibawa sebagai masukan build terenkripsi, sama seperti
+rekaman lainnya. Untuk memperbarui masukan build setelah mengganti audio/aset:
+
+```sh
+python .ci/pack_assets.py --password-file /lokasi/privat/assets-password
+```
+
 ## Penampakan dan audio
 
 Setiap permainan memilih 6–7 lokasi potensial dari tujuh kandidat di kedua jalur.

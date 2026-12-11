@@ -1,8 +1,9 @@
 {
   "cipher": "AES-256-CBC/PBKDF2-SHA256/200000",
-  "sha256": "5568a06f382c17b7ddaa6da6c614ea211f373f9077be11b0a269ff45b0f9ac0e",
+  "sha256": "867d4fd684d34de629427aa36c8f94df5a5f726304ec31e2b3d8e0691d332f43",
   "files": {
     "assets/audio/designed.ogg": "d5650fb188f0a87f81c7b13e2a62e6bed615f51f7ad37a3c832cbf62f76539c7",
+    "assets/audio/menu.ogg": "7dc319ef204ca11cf0fe875eeb9b9e6714f2b90aa96702c3f268db530fbf9126",
     "assets/audio/sfx/ghost_0.wav": "a5681aef7d6b2c78d66e9c0e83b68904e58982a01a7e3ca0eaac7dd10e8755fb",
     "assets/audio/sfx/ghost_1.wav": "0e5d02be28606948973628febe1ff10d2a05ee81c4a989596480286055d1aa2a",
     "assets/audio/sfx/ghost_2.wav": "ca182a04a95c52ce6e4fc631e6a8628a520798c8bc58605564397e250fc9f625",
