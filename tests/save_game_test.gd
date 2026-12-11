@@ -166,7 +166,7 @@ func _run() -> void:
 	check(game.chapter.restored and game.chapter.records.size()==3,"Restored register survives loading")
 	check(game.name_labels[0].text=="Darma" and game.name_labels[2].text=="Mira","Name cards match the loaded puzzle")
 	check(game.service_links[1].enabled and not game.water_meshes[0].visible,"Already drained world stays drained")
-	game.save_store=Store.new("/proc/rumah-singgah-test.json")
+	game.save_store=Store.new(PATH+"/blocked/save.json")
 	check(not game._save_progress(),"Write failure is reported instead of claiming success")
 	game._save_and_quit()
 	check(is_instance_valid(game) and game.hud.toast.text.contains("belum tersimpan"),"Save & Quit keeps the game open when saving fails")
