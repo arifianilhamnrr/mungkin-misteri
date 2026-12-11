@@ -99,10 +99,10 @@ jobs:
           $verified = Get-AuthenticodeSignature -FilePath $exePath
           $expected = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path assets/security/windows-signing.cer).Path)
           if ($verified.SignerCertificate.Thumbprint -ne $expected.Thumbprint) { throw 'Windows signer mismatch' }
-          # Trust only in the disposable runner to validate the development certificate chain.
-          Write-Host "Checking the development certificate chain in the disposable runner"
-          Import-Certificate -FilePath assets/security/windows-signing.cer -CertStoreLocation Cert:\CurrentUser\Root | Out-Null
-          if ((Get-AuthenticodeSignature $exePath).Status -ne 'Valid') { throw 'Invalid Authenticode signature' }
+          # The certificate is intentionally self-signed. Pin the signer and reject
+          # damaged/unsupported signatures without changing the runner's trusted roots.
+          if ($verified.Status -notin @('Valid','NotTrusted')) { throw "Invalid Authenticode signature: $($verified.Status)" }
+          Write-Host "Pinned Windows signature verified ($($verified.Status)); no root certificate installation"
           Copy-Item docs/INSTALL.txt build/windows/README.txt
           Copy-Item assets/security/windows-signing.cer build/windows/windows-signing.cer
           Copy-Item assets/runtime/ATTRIBUTION.txt build/windows/ASSET-CREDITS.txt
