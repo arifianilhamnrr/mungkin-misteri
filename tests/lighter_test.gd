@@ -45,7 +45,6 @@ func _initialize() -> void:
 	check(sim.is_lit(), "Brief speed spike is tolerated")
 	sim.advance(0.08, 3)
 	check(sim.is_lit(), "Sustained fast movement no longer extinguishes")
-	ignite(sim)
 	sim.set_holding(true)
 	check(not sim.is_lit(), "Pressing while lit extinguishes")
 	sim.advance(10, 0)

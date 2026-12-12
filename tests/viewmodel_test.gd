@@ -12,7 +12,7 @@ func validate(player) -> void:
 	var flame = player.flame_visual
 	var base: Vector3 = flame.to_global(Vector3(0, -flame.mesh.height * 0.5, 0))
 	check(base.distance_to(player.wick_anchor.global_position) < 0.0001, "Flame base meets actual wick")
-	check(player.held_lighter.global_basis.y.normalized().dot(player.camera.global_basis.y) > 0.999, "Lighter stays upright relative to camera")
+	check(player.held_lighter.global_basis.y.normalized().dot(player.camera.global_basis.y) > cos(deg_to_rad(35)), "Calibrated lighter remains mostly upright relative to camera")
 	check((player.camera.global_transform.affine_inverse() * player.held_lighter.global_transform).basis.get_scale().is_equal_approx(Vector3.ONE), "Lighter retains authored physical scale")
 	check(player.held_lighter.global_position.distance_to(player.right_hand.global_position) < 0.7, "Prop remains within hand rig")
 func _run() -> void:
@@ -24,6 +24,7 @@ func _run() -> void:
 	game.begin_game()
 	game.pick_up_lighter()
 	game.player.set_physics_process(false)
+	game.player.set_process(false)
 	game.set_process_input(false)
 	game.player.lighter.calm_failure_chance = 0.0
 	game.player.lighter.set_holding(true)
@@ -40,6 +41,26 @@ func _run() -> void:
 			var joint: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(finger + "_03_r")).origin
 			var contact: Vector3 = game.player.held_lighter.to_local(joint)
 			check(absf(contact.x) < 0.045 and absf(contact.z) < 0.035 and contact.y > -0.035 and contact.y < 0.065, "Curled " + finger + " surrounds lighter case")
+	# The tuner must use camera axes even after the prop is parented to a wrist.
+	var original_pose: Transform3D = game.player.held_lighter.global_transform
+	var key := InputEventKey.new()
+	key.keycode = KEY_L
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	game.player.input_enabled = false
+	game.player._process(0.5)
+	check(game.player.held_lighter.global_transform.is_equal_approx(original_pose), "Tuner ignores input while player controls are disabled")
+	game.player.input_enabled = true
+	game.player._process(0.5)
+	var displacement: Vector3 = game.player.view_rig.global_basis.inverse() * (game.player.held_lighter.global_position - original_pose.origin)
+	check(displacement.is_equal_approx(Vector3(0.02, 0, 0)), "Tuner moves along the camera axis after wrist attachment")
+	var release := InputEventKey.new()
+	release.keycode = KEY_L
+	release.pressed = false
+	Input.parse_input_event(release)
+	Input.flush_buffered_events()
+	game.player.held_lighter.global_transform = original_pose
 	var candle: StaticBody3D
 	for n in game.get_children():
 		if n is StaticBody3D and n.get_meta("kind", "") == "candle":

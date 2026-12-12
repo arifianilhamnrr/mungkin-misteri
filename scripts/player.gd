@@ -13,6 +13,12 @@ const ANALOG_MAX_SPEED := 2.65
 const FAST_SPEED := 3.3
 const MOUSE_SENSITIVITY := 0.0022
 const STICK_LOOK_SPEED := 2.1
+
+# Kalibrasi posisi & rotasi korek api di genggaman tangan kanan (relatif terhadap view_rig)
+const LIGHTER_HOLD_POS := Vector3(0.168, -0.268, -0.422)
+const LIGHTER_HOLD_ROT_DEG := Vector3(12.0, -24.0, 18.0)
+const ENABLE_GRIP_TUNER := true # Ubah ke false setelah posisi pas
+
 var lighter = Lighter.new()
 var camera: Camera3D
 var flame_light: OmniLight3D
@@ -82,23 +88,37 @@ func _build_viewmodel() -> void:
 		left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
 	held_lighter = Node3D.new()
 	held_lighter.name = "HeldLighter"
-	held_lighter.position = Vector3(0.145, -0.254, -0.445)
-	held_lighter.rotation = Vector3.ZERO
+	held_lighter.position = LIGHTER_HOLD_POS
+	held_lighter.rotation_degrees = LIGHTER_HOLD_ROT_DEG
 	view_rig.add_child(held_lighter)
+	if uses_military:
+		# The imported fingers were posed around the previous camera-space grip.
+		# Move that pose with the new case transform so fingertips retain contact.
+		var authored_grip := Transform3D(Basis.IDENTITY, Vector3(0.145, -0.254, -0.445))
+		right_hand.transform = held_lighter.transform * authored_grip.affine_inverse() * right_hand.transform
 	var model: Node3D = load("res://assets/runtime/lighter.scn").instantiate()
 	held_lighter.add_child(model)
 	wick_anchor = model.get_node("WickAnchor")
 	# Bind the case to the wrist rig so changes to the hand pose carry the prop.
 	var skeleton: Skeleton3D = _find_skeleton(right_hand)
 	if skeleton != null:
-		var grip := BoneAttachment3D.new()
-		grip.name = "LighterGrip"
-		grip.bone_name = "hand_r"
-		grip.bone_idx = skeleton.find_bone("hand_r")
-		skeleton.add_child(grip)
-		skeleton.force_update_all_bone_transforms()
-		grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(grip.bone_idx)
-		held_lighter.reparent(grip, true)
+		var bone_idx := -1
+		var bone_name := ""
+		for candidate in ["hand_r", "RightHand", "mixamorig:RightHand", "wrist_r", "Hand_R"]:
+			var idx := skeleton.find_bone(candidate)
+			if idx != -1:
+				bone_idx = idx
+				bone_name = candidate
+				break
+		if bone_idx != -1:
+			var grip := BoneAttachment3D.new()
+			grip.name = "LighterGrip"
+			grip.bone_name = bone_name
+			grip.bone_idx = bone_idx
+			skeleton.add_child(grip)
+			skeleton.force_update_all_bone_transforms()
+			grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(bone_idx)
+			held_lighter.reparent(grip, true)
 	_set_viewmodel_layers(view_rig)
 	flame_visual = MeshInstance3D.new()
 	var flame := SphereMesh.new()
@@ -152,9 +172,40 @@ func _set_viewmodel_layers(node: Node) -> void:
 	for child in node.get_children():
 		_set_viewmodel_layers(child)
 
+func _process(delta: float) -> void:
+	if not (ENABLE_GRIP_TUNER and OS.is_debug_build() and held_lighter != null and view_rig != null and view_rig.visible and input_enabled):
+		return
+	# Tune in the same camera-relative space used by the saved constants.
+	var pose := view_rig.global_transform.affine_inverse() * held_lighter.global_transform
+	var rotation_deg := pose.basis.get_euler() * (180.0 / PI)
+	var step := 0.04 * delta
+	var rot_step := 45.0 * delta
+	var rot_mode := Input.is_key_pressed(KEY_SHIFT)
+	if not rot_mode:
+		if Input.is_key_pressed(KEY_J): pose.origin.x -= step
+		if Input.is_key_pressed(KEY_L): pose.origin.x += step
+		if Input.is_key_pressed(KEY_I): pose.origin.y += step
+		if Input.is_key_pressed(KEY_K): pose.origin.y -= step
+		if Input.is_key_pressed(KEY_U): pose.origin.z -= step
+		if Input.is_key_pressed(KEY_O): pose.origin.z += step
+	else:
+		if Input.is_key_pressed(KEY_I): rotation_deg.x += rot_step
+		if Input.is_key_pressed(KEY_K): rotation_deg.x -= rot_step
+		if Input.is_key_pressed(KEY_J): rotation_deg.y += rot_step
+		if Input.is_key_pressed(KEY_L): rotation_deg.y -= rot_step
+		if Input.is_key_pressed(KEY_U): rotation_deg.z += rot_step
+		if Input.is_key_pressed(KEY_O): rotation_deg.z -= rot_step
+	pose.basis = Basis.from_euler(rotation_deg * (PI / 180.0))
+	held_lighter.global_transform = view_rig.global_transform * pose
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_game"):
 		return
+	if ENABLE_GRIP_TUNER and OS.is_debug_build() and held_lighter != null and view_rig != null and view_rig.visible and input_enabled:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+			var local_to_rig := view_rig.global_transform.affine_inverse() * held_lighter.global_transform
+			print("LIGHTER_HOLD_POS := ", local_to_rig.origin)
+			print("LIGHTER_HOLD_ROT_DEG := ", local_to_rig.basis.get_euler() * (180.0 / PI))
 	if event.is_action_pressed("interact"):
 		interaction_requested.emit()
 	if not input_enabled:
