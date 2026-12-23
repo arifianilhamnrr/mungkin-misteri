@@ -87,6 +87,8 @@ func _build_viewmodel() -> void:
 	left_hand = load("res://assets/runtime/military_left.scn" if uses_military else "res://assets/runtime/hand_left.scn").instantiate()
 	left_hand.name = "MilitaryLeftHand"
 	view_rig.add_child(left_hand)
+	if uses_military:
+		_soften_skin(left_hand)
 	# Hand and lighter share one root, so moving it never breaks the grip.
 	grip_root = Node3D.new()
 	grip_root.name = "GripRoot"
@@ -94,6 +96,8 @@ func _build_viewmodel() -> void:
 	grip_root.rotation_degrees = LIGHTER_HOLD_ROT_DEG
 	view_rig.add_child(grip_root)
 	grip_root.add_child(right_hand)
+	if uses_military:
+		_soften_skin(right_hand)
 	held_lighter = Node3D.new()
 	held_lighter.name = "HeldLighter"
 	grip_root.add_child(held_lighter)
@@ -156,6 +160,14 @@ func _build_viewmodel() -> void:
 	view_rig.visible = false
 	flame_visual.visible = false
 	flame_light.visible = false
+
+## The skin normal map is far too deep for this renderer and reads as lumps and
+## dark blotches on the palm; keep only a hint of it.
+func _soften_skin(hand: Node) -> void:
+	for mesh in hand.find_children("*", "MeshInstance3D", true, false):
+		var skin := mesh.get_active_material(0).duplicate() as BaseMaterial3D
+		skin.normal_scale = 0.3
+		mesh.set_surface_override_material(0, skin)
 
 func _find_skeleton(node: Node) -> Skeleton3D:
 	if node is Skeleton3D:
