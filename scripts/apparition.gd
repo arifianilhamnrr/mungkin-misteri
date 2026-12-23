@@ -70,6 +70,9 @@ var twitch := 0.0
 var twitch_side := 1.0
 var next_twitch := 0.8
 var head_pivot: Node3D
+## The shoe that came off: it stays where it was lost instead of sliding along.
+var shoe: MeshInstance3D
+var shoe_material: ShaderMaterial
 var rng := RandomNumberGenerator.new()
 
 func setup(node: Node3D, asset_id: String) -> void:
@@ -87,6 +90,8 @@ func setup(node: Node3D, asset_id: String) -> void:
 		_read_skeleton()
 	if id == "doll_head":
 		_make_head_pivot()
+	if id == "resident_body":
+		_leave_shoe()
 	_apply_materials(model)
 	if id == "resident_body":
 		_turn_body()
@@ -98,15 +103,23 @@ func reset() -> void:
 	twitch = 0.0
 	next_twitch = 0.5
 	set_fade(0.0)
+	if shoe != null:
+		# Behind the trunk and a little to the side, where the crawl began.
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		shoe.global_transform = model.global_transform * Transform3D(Basis(Vector3.UP, rng.randf_range(0.6, 2.2) * side), Vector3(0.38 * side, 0, -0.95))
 	advance(0.0, 4.0)
 
 func set_fade(value: float) -> void:
 	for material in materials:
 		material.set_shader_parameter("fade", clampf(value, 0.0, 1.0))
+	if shoe_material != null:
+		shoe_material.set_shader_parameter("fade", clampf(value, 0.0, 1.0))
 
 # --- appearance -------------------------------------------------------------
 
 func _apply_materials(node: Node) -> void:
+	if node == shoe and shoe_material != null:
+		return
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = SHADER
@@ -200,9 +213,55 @@ func _weighted_mesh(source: ArrayMesh, placed: Transform3D) -> ArrayMesh:
 	mesh.surface_set_material(0, source.surface_get_material(0))
 	return mesh
 
+## Cuts the loose shoe, beyond the bare toes, out of the body scan.
+func _leave_shoe() -> void:
+	var found := model.find_children("*", "MeshInstance3D", true, false)
+	if found.size() != 1:
+		return
+	var body: MeshInstance3D = found[0]
+	var arrays: Array = body.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept := PackedInt32Array()
+	var loose := PackedInt32Array()
+	var box := AABB()
+	for i in range(0, index.size(), 3):
+		var at: Vector3 = body.transform * points[index[i]]
+		if at.z < -0.66:
+			box = AABB(at, Vector3.ZERO) if loose.is_empty() else box.expand(at)
+			loose.append_array([index[i], index[i + 1], index[i + 2]])
+		else:
+			kept.append_array([index[i], index[i + 1], index[i + 2]])
+	if loose.is_empty() or kept.is_empty():
+		return
+	var source := body.get_active_material(0)
+	body.mesh = _with_index(arrays, kept, source)
+	shoe = MeshInstance3D.new()
+	shoe.name = "LostShoe"
+	shoe.top_level = true
+	var centre := box.get_center()
+	for i in points.size():
+		points[i] = body.transform * points[i] - Vector3(centre.x, box.position.y, centre.z)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	shoe.mesh = _with_index(arrays, loose, source)
+	model.add_child(shoe)
+	_apply_materials(shoe)
+	# Not in the list that makes the body heave.
+	shoe_material = materials.pop_back()
+
+func _with_index(arrays: Array, index: PackedInt32Array, material: Material) -> ArrayMesh:
+	var copy := arrays.duplicate()
+	copy[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, copy)
+	mesh.surface_set_material(0, material)
+	return mesh
+
 ## The scan sits facing away; turn it so the legs come first toward the player.
 func _turn_body() -> void:
 	for part in model.find_children("*", "MeshInstance3D", true, false):
+		if part == shoe:
+			continue
 		for material in materials:
 			material.set_shader_parameter("shift", part.position.z)
 		part.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * part.transform

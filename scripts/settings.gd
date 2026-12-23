@@ -8,6 +8,7 @@ const EFFECTS_GAIN_DB := 9.0
 const MUSIC_GAIN_DB := 7.0
 
 static var values := {"master": 1.0, "music": 0.8, "effects": 1.0, "rumble": true, "flicker": true,
+	"minimap": true,
 	# Test builds carry the "uji" feature and show the meter from the start.
 	"graphics": 0, "show_fps": OS.has_feature("uji")}
 static var ready := false

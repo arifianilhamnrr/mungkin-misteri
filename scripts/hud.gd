@@ -15,6 +15,7 @@ signal rumble_test_requested
 signal quality_changed
 var keeper
 var meter
+var minimap
 var rumble_report: Label
 var settings_panel: Control
 var settings_button: Button
@@ -97,6 +98,8 @@ func _ready() -> void:
 	canvas.add_child(toast)
 	touch = Touch.new()
 	canvas.add_child(touch)
+	minimap = preload("res://scripts/minimap.gd").new()
+	canvas.add_child(minimap)
 	touch.interact_pressed.connect(func(): interact_requested.emit())
 	touch.lighter_hold_changed.connect(func(pressed: bool): lighter_hold_changed.emit(pressed))
 	touch.pause_pressed.connect(func(): pause_requested.emit())
@@ -138,9 +141,9 @@ func _refresh_profile() -> void:
 		touch.reset()
 	prompt_icon.texture = _action_icon(prompt_action)
 	if touch_enabled:
-		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan ikon korek untuk menyalakan api; ketuk untuk memadamkan.\nIkon tangan berinteraksi   /   Panah ganda ditahan untuk lari   /   Panah atas lompat dan memanjat."
+		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan ikon korek untuk menyalakan api; ketuk untuk memadamkan.\nIkon tangan berinteraksi   /   Panah ganda ditahan untuk lari   /   Panah atas lompat dan memanjat.\nKetuk peta kecil untuk memperbesar."
 	elif profile.kind == "keyboard":
-		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Spasi lompat dan memanjat   /   Esc untuk jeda"
+		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Spasi lompat dan memanjat   /   M peta   /   Esc untuk jeda"
 	else:
 		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nTahan L1 untuk lari   /   %s lompat dan memanjat   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Kotak" if profile.kind == "playstation" else "X", "Options" if profile.kind == "playstation" else "Menu"]
 	if not menu_context_text.is_empty():
@@ -305,6 +308,7 @@ func _build_settings(canvas: Control) -> void:
 	rumble_report.custom_minimum_size.x = 660
 	rumble_report.visible = false
 	stack.add_child(rumble_report)
+	_toggle_row(stack, "PETA KECIL", "minimap")
 	_quality_row(stack)
 	_toggle_row(stack, "METER PERFORMA", "show_fps")
 	_toggle_row(stack, "KEDIPAN LAMPU", "flicker")
@@ -544,6 +548,7 @@ func update_lighter(lighter, _speed: float) -> void:
 func _process(delta: float) -> void:
 	meter.keeper = keeper
 	meter.update(delta, Settings.values.show_fps)
+	minimap.update(delta, Settings.values.minimap and not menu.visible and not note_panel.visible and not settings_panel.visible and blackout.color.a < 0.4)
 	if note_panel.visible:
 		var scroll := clampf(Input.get_axis("look_up", "look_down") + Input.get_axis("ui_up", "ui_down"), -1.0, 1.0)
 		note_scroll.scroll_vertical += roundi(scroll * 420.0 * delta)
@@ -551,6 +556,16 @@ func _process(delta: float) -> void:
 		toast_remaining = maxf(0.0, toast_remaining - delta)
 		if toast_remaining <= 0.0:
 			toast.text = ""
+
+## From the M key or the pad: the same switch as in the settings.
+func toggle_minimap() -> void:
+	var on: bool = not Settings.values.minimap
+	Settings.set_value("minimap", on)
+	Settings.save()
+	var row: Button = settings_panel.find_child("minimap", true, false)
+	row.set_pressed_no_signal(on)
+	row.text = "NYALA" if on else "MATI"
+	show_message("Peta kecil nyala." if on else "Peta kecil mati.")
 
 func set_blackout(alpha: float) -> void:
 	blackout.color.a=clampf(alpha,0,1)

@@ -362,6 +362,19 @@ func _boards(a: Vector3, b: Vector3, width: float) -> void:
 	for x in [-width*.4,width*.4]:
 		Props.box(root,Vector3(.07,.09,length),Vector3(x,-.09,0),Props.iron())
 
+func objective_position() -> Vector3:
+	if not chapter.has_wheel:
+		return wheel_pickup.global_position if is_instance_valid(wheel_pickup) else Vector3.INF
+	if not chapter.drained:
+		return Vector3(2.4, 0, 25.0)
+	if chapter.records.size() < 3:
+		# The pool lies behind its door; from the entrance rooms that comes first.
+		if player.global_position.z > -14.5: return Vector3(-0.4, 0, -15.3)
+		return _nearest_unread("archive_record", chapter.records, "record_")
+	if not chapter.restored:
+		return Vector3(-0.45, 0, 29.05)
+	return Vector3(-7.2, 0, -41.05) if player.global_position.z < -14.5 else Vector3(-0.4, 0, -15.3)
+
 func _movable() -> Array:
 	var nodes := super._movable()
 	nodes.append(authored_map)

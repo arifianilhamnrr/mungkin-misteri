@@ -8,9 +8,18 @@ uniform float seed = 0.0;
 uniform float strength = 1.0;
 // Clear cone at the base, so a wick standing inside the flame stays visible.
 uniform float hollow = 0.0;
+// Things held in the hand are drawn as if closer, so walls never cut into them.
+uniform float held = 1.0;
 void vertex() {
 	vec3 base = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	// Seen from above, "up" points into the eye and the flame would shrink to a blob on
+	// the case. In the hand it then follows the wick instead and keeps its shape.
+	if (held < 1.0) {
+		vec3 wick = normalize(MODELVIEW_MATRIX[1].xyz);
+		up = normalize(mix(up, wick, smoothstep(0.25, 0.75, abs(up.z))));
+		up = normalize(vec3(up.xy, clamp(up.z, -0.35, 0.35)));
+	}
 	vec3 side = normalize(cross(up, -base));
 	float tall = length(MODEL_MATRIX[1].xyz);
 	float wide = length(MODEL_MATRIX[0].xyz);
@@ -18,6 +27,7 @@ void vertex() {
 	float sway = (sin(TIME * 9.0 + seed) * 0.6 + sin(TIME * 23.0 + seed * 3.0) * 0.4) * 0.16 * h * h;
 	VERTEX = base + side * (VERTEX.x + sway * 0.01) * wide + up * VERTEX.y * tall;
 	NORMAL = vec3(0.0, 0.0, 1.0);
+	Z_CLIP_SCALE = held;
 }
 void fragment() {
 	float h = 1.0 - UV.y;

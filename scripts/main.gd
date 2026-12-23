@@ -17,6 +17,8 @@ var save_store = SaveGame.new()
 # CLI regression/capture scripts must never replace the player's real save.
 var saving_enabled := not ("--script" in OS.get_cmdline_args() or "-s" in OS.get_cmdline_args())
 var restored_from_save := false
+## Explored part of the map, as stored in the save file.
+var explored := ""
 var restoring := false
 var saved_progress: Dictionary = {}
 var autosave_elapsed := 0.0
@@ -137,6 +139,7 @@ func _ready() -> void:
 	add_child(keeper)
 	keeper.struggling_changed.connect(_apply_quality)
 	hud.keeper = keeper
+	hud.minimap.setup(self, _chapter_number(), explored)
 	hud.quality_changed.connect(func():
 		Quality.struggling = false
 		_apply_quality()
@@ -185,7 +188,7 @@ func _install_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_fast": [KEY_SHIFT], "interact": [KEY_E],
-		"lighter": [KEY_F], "jump": [KEY_SPACE], "pause_game": [KEY_ESCAPE],
+		"lighter": [KEY_F], "jump": [KEY_SPACE], "map": [KEY_M], "pause_game": [KEY_ESCAPE],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
 	for action in keys:
@@ -209,7 +212,7 @@ func _install_input() -> void:
 		event.axis = axes[action][0]
 		event.axis_value = axes[action][1]
 		InputMap.action_add_event(action, event)
-	var buttons := {"interact": JOY_BUTTON_A, "jump": JOY_BUTTON_X,
+	var buttons := {"interact": JOY_BUTTON_A, "jump": JOY_BUTTON_X, "map": JOY_BUTTON_BACK,
 		"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}
 	for action in buttons:
 		var event := InputEventJoypadButton.new()
@@ -698,6 +701,8 @@ func _input(event: InputEvent) -> void:
 	if hud != null and _menu_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("map") and started and not get_tree().paused:
+		hud.toggle_minimap()
 	if event.is_action_pressed("pause_game"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
@@ -1196,6 +1201,27 @@ func _apply_chapter_handoff() -> void:
 	player._update_flame(0)
 	begin_game()
 
+## What the map points at: the next thing to do, or Vector3.INF when there is nothing.
+func objective_position() -> Vector3:
+	if player.lighter.state == 0:
+		return lighter_pickup.global_position if is_instance_valid(lighter_pickup) else Vector3.INF
+	if not chapter.power_on:
+		return Vector3(-0.85, 0, -2.7) if chapter.has_fuse else fuse_pickup.global_position
+	if chapter.has_key:
+		return Vector3(0, 0, -37)
+	if chapter.witnesses.size() < 3:
+		return _nearest_unread("book", chapter.witnesses, "witness_")
+	return archive_chest.global_position
+
+func _nearest_unread(kind: String, read: Dictionary, prefix: String) -> Vector3:
+	var best := Vector3.INF
+	for child in get_children():
+		if child is StaticBody3D and child.get_meta("kind", "") == kind:
+			var id: String = child.get_meta("note_id", "")
+			if id.begins_with(prefix) and not read.has(id) and player.global_position.distance_to(child.global_position) < player.global_position.distance_to(best):
+				best = child.global_position
+	return best
+
 func _finish_chapter() -> void:
 	_show_chapter_ending("Chapter 1 selesai", "Pintu arsip bawah terbuka.\nDaftar asli masih menunggu di area kolam penampung.\n\nWaktu bermain %d:%02d" % [int(chapter_time)/60,int(chapter_time)%60], "LANJUT KE CHAPTER 2")
 
@@ -1287,7 +1313,8 @@ func _world_save_data() -> Dictionary:
 	var encounters: Array = []
 	for event in haunt_events:
 		encounters.append({"enabled":event.enabled,"done":event.done,"rearm":event.get("rearm",0.0)})
-	return {"candles":candles,"first_candle":first_candle_lit,"encounters":encounters,"ghost_seen":ghost_seen,"cooldown":maxf(haunt_cooldown,22.0 if ghost_elapsed>=0 or haunt_delay>=0 else 0)}
+	if hud != null and hud.minimap.game != null: explored = hud.minimap.memory()
+	return {"map":explored,"candles":candles,"first_candle":first_candle_lit,"encounters":encounters,"ghost_seen":ghost_seen,"cooldown":maxf(haunt_cooldown,22.0 if ghost_elapsed>=0 or haunt_delay>=0 else 0)}
 
 func _snapshot() -> Dictionary:
 	var lighter = player.lighter
@@ -1306,6 +1333,8 @@ func _save_progress() -> bool:
 	return true
 
 func _restore_world(data: Dictionary) -> void:
+	explored = data.map if data.get("map") is String else ""
+	if hud != null and hud.minimap.game != null: hud.minimap.setup(self, _chapter_number(), explored)
 	lit_candles = 0
 	var index := 0
 	for child in get_children():

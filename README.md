@@ -64,6 +64,13 @@ splash, dan lapisan animasi dibuat oleh `python tools/build_boot_art.py`.
 `scenes/boot.tscn` memutar pembuka (`scripts/opening.gd`) sambil memuat game di latar;
 satu ketukan melewatinya. Layar yang sama, tanpa rumah, dipakai saat pindah chapter.
 
+## Peta kecil
+
+`scripts/minimap.gd`: kosong di awal dan tergambar hanya di tempat yang sudah dilewati;
+tersimpan bersama save. Bisa dimatikan di Pengaturan, tombol M, atau tombol Back/Share.
+Denahnya dibuat oleh `tools/record_floor.gd` lalu `tools/build_maps.py`; ulangi kalau
+area yang bisa diinjak berubah.
+
 ## Performa
 
 Target: 60 fps di tablet kelas Helio G100 (Mali-G57 MC2), minimal 45. Belum diukur di

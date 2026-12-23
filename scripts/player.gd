@@ -25,6 +25,8 @@ const STEP_HEIGHT := 0.36
 const CLIMB_HEIGHT := 1.45
 const CLIMB_SECONDS := 0.5
 const EYE_HEIGHT := 1.61
+## Hand and lighter are drawn at this share of their distance: always in front of a wall.
+const HELD_DEPTH := 0.2
 
 # Posisi & rotasi genggaman (tangan + korek) relatif terhadap view_rig.
 const LIGHTER_HOLD_POS := Grip.HOLD_POS
@@ -40,6 +42,7 @@ var step_lag := 0.0
 ## Recent footholds, for getting out of a gap nobody foresaw.
 var trail: Array[Vector3] = []
 var stuck_seconds := 0.0
+var wall_fold := 0.0
 var stuck_spot := Vector2.INF
 var tried: Dictionary = {}
 var lighter = Lighter.new()
@@ -87,7 +90,7 @@ func _ready() -> void:
 	camera.name = "FirstPersonCamera"
 	camera.position.y = 1.61
 	camera.fov = 72.0
-	camera.near = 0.035
+	camera.near = 0.018
 	camera.far = 45.0
 	camera.rotation.x = -0.12
 	add_child(camera)
@@ -159,7 +162,9 @@ func _build_viewmodel() -> void:
 		grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(bone_idx)
 		held_lighter.reparent(grip, true)
 	_set_viewmodel_layers(view_rig)
+	_keep_in_front(view_rig)
 	flame_visual = Flame.create(0.034, 0.013)
+	flame_visual.material_override.set_shader_parameter("held", HELD_DEPTH)
 	flame_visual.layers = 2
 	flame_visual.material_override.set_shader_parameter("hollow", 0.88)
 	wick_anchor.add_child(flame_visual)
@@ -212,6 +217,27 @@ func _set_viewmodel_layers(node: Node) -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children():
 		_set_viewmodel_layers(child)
+
+func _keep_in_front(node: Node) -> void:
+	if node is MeshInstance3D and node.mesh != null:
+		for surface in node.mesh.get_surface_count():
+			var material: Material = node.get_active_material(surface)
+			if material is BaseMaterial3D:
+				# A copy: the same lighter also lies on a table in the world.
+				material = material.duplicate()
+				material.use_z_clip_scale = true
+				material.z_clip_scale = HELD_DEPTH
+				node.set_surface_override_material(surface, material)
+	for child in node.get_children():
+		_keep_in_front(child)
+
+## Facing a wall, the arm folds back a little, as anyone would do with a flame.
+func _fold_arm(delta: float) -> void:
+	var from := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * 0.95, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	var near := clampf(1.0 - (from.distance_to(hit.position) - 0.25) / 0.6, 0.0, 1.0) if hit else 0.0
+	wall_fold = lerpf(wall_fold, near, minf(delta * 7.0, 1.0))
 
 func _process(delta: float) -> void:
 	if not (ENABLE_GRIP_TUNER and OS.is_debug_build() and grip_root != null and view_rig != null and view_rig.visible and input_enabled):
@@ -479,7 +505,8 @@ func _update_flame(delta: float) -> void:
 	flame_light.visible = lighter.is_lit() or spark_time > 0.0
 	if lighter.is_lit():
 		var flicker := sin(elapsed * 17.3) * 0.045 + sin(elapsed * 31.0) * 0.02
-		flame_light.light_energy = 1.2 + flicker
+		# Eyes adjust: a flame held against plaster must not burn the picture out.
+		flame_light.light_energy = (1.2 + flicker) * lerpf(1.0, 0.13, pow(wall_fold, 0.7))
 		flame_visual.scale = Vector3(1.0 + flicker, 1.0 + sin(elapsed * 11.0) * 0.08 + flicker, 1.0)
 		hand_fill.light_energy = 0.42 + flicker * 0.5
 	else:
@@ -487,8 +514,9 @@ func _update_flame(delta: float) -> void:
 		hand_fill.light_energy = 0.14 if spark_time > 0.0 else 0.035
 	var shake := 0.009 if lighter.haunted else 0.0015
 	var offset := Vector3(sin(elapsed * 31.0), cos(elapsed * 26.0), 0) * shake
-	view_rig.position = offset
-	view_rig.rotation.z = 0.0
+	_fold_arm(delta)
+	view_rig.position = offset + Vector3(0.012, -0.035, 0.075) * wall_fold
+	view_rig.rotation = Vector3(0.10 * wall_fold, 0.0, 0.0)
 	jolt = move_toward(jolt, 0.0, delta * 1.6)
 	var shock := jolt * jolt
 	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0) + sin(elapsed * 53.0) * shock * 0.035
@@ -526,6 +554,14 @@ func _place_flame_lights() -> void:
 	# The flame leans and stretches; its shadows move with it.
 	flame_light.position = source + Vector3(sin(elapsed * 8.3) * 0.004, sin(elapsed * 12.7) * 0.004, cos(elapsed * 6.9) * 0.004)
 	hand_fill.position = source + Vector3(-0.015, 0.035, 0.05)
+	# With the hand against a wall the flame would end up behind the plaster and leave
+	# the wall black: keep the light on this side of it.
+	var from := camera.global_position
+	var to := flame_light.global_position
+	var way := (to - from).normalized()
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to + way * 0.16, 1, [get_rid()]))
+	if hit:
+		flame_light.global_position = from + way * maxf(from.distance_to(hit.position) - 0.16, 0.03)
 
 func _on_strike(failed: bool) -> void:
 	spark_time = 0.045 if failed else 0.075
