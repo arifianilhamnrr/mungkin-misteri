@@ -12,6 +12,7 @@ var pulses: Array = []
 var pulse_index := 0
 var remaining := 0.0
 var priority := -1
+var hold_wait := 0.0
 
 func play(pattern: String) -> void:
 	var priorities := {"strike": 0, "ignite": 1, "door": 2, "ghost": 2, "overheat": 3, "slam": 4, "lunge": 5}
@@ -51,11 +52,18 @@ func _start_pulse() -> void:
 	if not Settings.values.rumble:
 		return
 	var silent: bool = pulse[0] <= 0.0 and pulse[1] <= 0.0
-	var weak: float = 0.0 if silent else maxf(pulse[0], WEAKEST_PULSE)
-	var strong: float = 0.0 if silent else pulse[1]
-	var seconds := maxf(pulse[2], SHORTEST_PULSE)
-	if silent:
+	if not silent:
+		_send(maxf(pulse[0], WEAKEST_PULSE), pulse[1], maxf(pulse[2], SHORTEST_PULSE))
+
+## The wheel turning under the thumb: a purr that grows until the spark.
+func hold(progress: float, delta: float) -> void:
+	hold_wait -= delta
+	if hold_wait > 0.0 or priority > 0 or not Settings.values.rumble:
 		return
+	hold_wait = 0.1
+	_send(lerpf(0.24, 0.7, progress), lerpf(0.08, 0.4, progress), 0.11)
+
+func _send(weak: float, strong: float, seconds: float) -> void:
 	if device_id < 0:
 		# Playing by touch: the phone itself is the pad.
 		if OS.has_feature("mobile"):

@@ -4,6 +4,9 @@ signal interaction_requested
 signal pause_requested
 signal message_requested(text: String)
 signal haptic_requested(pattern: String)
+## Every frame while the thumb is on the wheel; 0 to 1 until the strike.
+signal striking(progress: float, delta: float)
+signal rescued
 
 const Lighter = preload("res://scripts/lighter_state.gd")
 const SFX = preload("res://scripts/sfx.gd")
@@ -16,12 +19,29 @@ const ANALOG_MAX_SPEED := 2.65
 const FAST_SPEED := 3.3
 const MOUSE_SENSITIVITY := 0.0022
 const STICK_LOOK_SPEED := 2.1
+const JUMP_SPEED := 4.0
+## Low obstacles are simply stepped over; higher ones up to CLIMB_HEIGHT need a jump.
+const STEP_HEIGHT := 0.36
+const CLIMB_HEIGHT := 1.45
+const CLIMB_SECONDS := 0.5
+const EYE_HEIGHT := 1.61
 
 # Posisi & rotasi genggaman (tangan + korek) relatif terhadap view_rig.
 const LIGHTER_HOLD_POS := Grip.HOLD_POS
 const LIGHTER_HOLD_ROT_DEG := Grip.HOLD_ROT_DEG
 const ENABLE_GRIP_TUNER := true # Ubah ke false setelah posisi pas
 
+var climb_from := Vector3.ZERO
+var climb_to := Vector3.ZERO
+var climb_elapsed := -1.0
+var airborne := 0.0
+## How far the eyes still have to catch up with a step the feet already made.
+var step_lag := 0.0
+## Recent footholds, for getting out of a gap nobody foresaw.
+var trail: Array[Vector3] = []
+var stuck_seconds := 0.0
+var stuck_spot := Vector2.INF
+var tried: Dictionary = {}
 var lighter = Lighter.new()
 var camera: Camera3D
 var flame_light: OmniLight3D
@@ -231,6 +251,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		interaction_requested.emit()
 	if not input_enabled:
 		return
+	if event.is_action_pressed("jump"):
+		jump()
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.relative.x * MOUSE_SENSITIVITY)
 		camera.rotation.x = clampf(camera.rotation.x - event.relative.y * MOUSE_SENSITIVITY, -1.35, 1.35)
@@ -268,6 +290,11 @@ func reach_to_candle(target: Vector3, contact: Callable) -> bool:
 
 func _physics_process(delta: float) -> void:
 	_sample_lighter_input()
+	if lighter.state == Lighter.State.IGNITING:
+		striking.emit(lighter.ignition_progress(), delta)
+	if climb_elapsed >= 0.0:
+		_advance_climb(delta)
+		return
 	if not input_enabled:
 		horizontal_speed = 0.0
 		audio.advance_footsteps(delta, 0.0, is_on_floor(), false)
@@ -288,9 +315,20 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, desired.z, 8.0 * delta)
 	if not is_on_floor():
 		velocity.y -= 14.0 * delta
-	else:
+		airborne += delta
+	elif velocity.y <= 0.0:
+		if airborne > 0.28:
+			audio.play_landing()
+		airborne = 0.0
 		velocity.y = -0.15
+	var before := global_position
 	move_and_slide()
+	if direction.length() > 0.1:
+		_step_over(direction.normalized(), before, delta)
+	_watch_for_trap(direction, delta)
+	if step_lag != 0.0:
+		step_lag = move_toward(step_lag, 0.0, delta * 1.9)
+		camera.position.y = EYE_HEIGHT - step_lag
 	var real_velocity := get_real_velocity()
 	horizontal_speed = Vector2(real_velocity.x, real_velocity.z).length()
 	audio.advance_footsteps(delta, horizontal_speed, is_on_floor(), input_enabled)
@@ -301,6 +339,135 @@ func _physics_process(delta: float) -> void:
 	rotate_y(-touch_look.x * 0.004)
 	touch_look = Vector2.ZERO
 	_update_flame(delta)
+
+## A ledge within reach is climbed; otherwise this is a plain hop.
+func jump() -> void:
+	if not input_enabled or climb_elapsed >= 0.0 or airborne > 0.15 or reach_elapsed >= 0.0:
+		return
+	var ledge := find_ledge()
+	if ledge.is_finite():
+		climb_from = global_position
+		climb_to = ledge
+		climb_elapsed = 0.0
+		velocity = Vector3.ZERO
+	else:
+		velocity.y = JUMP_SPEED
+		airborne = 0.2
+
+func _advance_climb(delta: float) -> void:
+	climb_elapsed += delta
+	var t := clampf(climb_elapsed / CLIMB_SECONDS, 0.0, 1.0)
+	# Hands first: up, then over the edge.
+	var up := smoothstep(0.0, 0.65, t)
+	var over := smoothstep(0.45, 1.0, t)
+	global_position = Vector3(lerpf(climb_from.x, climb_to.x, over), lerpf(climb_from.y, climb_to.y, up), lerpf(climb_from.z, climb_to.z, over))
+	camera.rotation.z = sin(t * PI) * 0.035
+	horizontal_speed = 0.0
+	lighter.advance(delta, 0.0)
+	_update_flame(delta)
+	if t >= 1.0:
+		climb_elapsed = -1.0
+		airborne = 0.0
+		audio.play_landing()
+
+## Where the feet would stand after climbing what is in front, or Vector3.INF.
+func find_ledge() -> Vector3:
+	var wish := touch_move if touch_move.length() > 0.2 else Input.get_vector("move_left", "move_right", "move_forward", "move_back", 0.18)
+	var ahead := global_basis * (Vector3(wish.x, 0, wish.y).normalized() if wish.length() > 0.2 else Vector3.FORWARD)
+	var space := get_world_3d().direct_space_state
+	for turn in [0.0, 0.5, -0.5]:
+		var way: Vector3 = ahead.rotated(Vector3.UP, turn)
+		for reach in [0.45, 0.65, 0.85]:
+			var above: Vector3 = global_position + way * reach
+			var height := _surface(space, above)
+			if is_nan(height) or height < STEP_HEIGHT - 0.06 or height > CLIMB_HEIGHT:
+				continue
+			# A railing or a fence top is no place to stand.
+			var firm := 0
+			for offset in [way * 0.14, way * -0.1, way.cross(Vector3.UP) * 0.14, way.cross(Vector3.UP) * -0.14]:
+				var near := _surface(space, above + offset)
+				firm += int(not is_nan(near) and absf(near - height) < 0.16)
+			if firm < 3:
+				continue
+			var foot := Vector3(above.x, global_position.y + height + 0.04, above.z)
+			# Room to rise, room to move across, room to stand.
+			var lift := Vector3(0, height + 0.06, 0)
+			if test_move(global_transform, lift) or test_move(global_transform.translated(lift), (foot - global_position) * Vector3(1, 0, 1)):
+				continue
+			# Never climb into a pocket with no way on.
+			if is_wedged(Transform3D(global_basis, foot)):
+				continue
+			return foot
+	return Vector3.INF
+
+## Height of the topmost flat surface under a point, relative to the feet.
+func _surface(space: PhysicsDirectSpaceState3D, point: Vector3) -> float:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3(0, CLIMB_HEIGHT + 0.1, 0), point + Vector3(0, 0.05, 0), collision_mask, [get_rid()])
+	var hit := space.intersect_ray(query)
+	return hit.position.y - global_position.y if hit and hit.normal.y > 0.7 else NAN
+
+## Lifts the feet over a pipe, a sill or a fallen rail when walking into it.
+func _step_over(way: Vector3, before: Vector3, delta: float) -> void:
+	if not is_on_floor() or not is_on_wall():
+		return
+	var moved := (global_position - before) * Vector3(1, 0, 1)
+	var wanted := Vector2(velocity.x, velocity.z).length() * delta
+	if moved.dot(way) > maxf(wanted, FAST_SPEED * delta * 0.3) * 0.6:
+		return
+	var lift := Vector3(0, STEP_HEIGHT, 0)
+	if test_move(global_transform, lift):
+		return
+	var raised := global_transform.translated(lift)
+	var across := way * 0.16
+	if test_move(raised, across):
+		return
+	var landing := KinematicCollision3D.new()
+	if not test_move(raised.translated(across), -lift, landing) or landing.get_normal().y < 0.6:
+		return
+	var rise := STEP_HEIGHT + landing.get_travel().y
+	if rise < 0.03:
+		return
+	global_position += across + Vector3(0, rise, 0)
+	step_lag = minf(step_lag + rise, STEP_HEIGHT)
+
+## Nobody should ever have to restart because of a gap between two props. Counts how long
+## the player has been trying to leave one small spot, and in which directions.
+func _watch_for_trap(way: Vector3, delta: float) -> void:
+	if is_on_floor() and (trail.is_empty() or trail[-1].distance_to(global_position) > 1.2):
+		trail.append(global_position)
+		if trail.size() > 12: trail.pop_front()
+	var flat := Vector2(global_position.x, global_position.z)
+	if flat.distance_to(stuck_spot) > 0.45:
+		stuck_spot = flat
+		stuck_seconds = 0.0
+		tried.clear()
+	if way.length() < 0.3:
+		return
+	stuck_seconds += delta
+	tried[wrapi(roundi(atan2(way.x, way.z) / (TAU / 8.0)), 0, 8)] = true
+	# Leaning on one wall is not being stuck; pushing every which way for a while is.
+	if stuck_seconds > 2.0 and is_wedged() or stuck_seconds > 3.5 and tried.size() >= 4:
+		stuck_seconds = 0.0
+		tried.clear()
+		rescue()
+
+func is_wedged(at := global_transform) -> bool:
+	for turn in 8:
+		var way := Vector3.FORWARD.rotated(Vector3.UP, turn * TAU / 8.0)
+		if not test_move(at.translated(Vector3(0, 0.03, 0)), way * 0.55):
+			return false
+	return true
+
+func rescue() -> void:
+	for index in range(trail.size() - 1, -1, -1):
+		var spot := trail[index]
+		if spot.distance_to(global_position) < 0.9:
+			continue
+		global_position = spot + Vector3(0, 0.05, 0)
+		velocity = Vector3.ZERO
+		trail.resize(index + 1)
+		rescued.emit()
+		return
 
 func _update_flame(delta: float) -> void:
 	elapsed += delta

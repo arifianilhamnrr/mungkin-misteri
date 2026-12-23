@@ -403,7 +403,7 @@ func _process(delta: float) -> void:
 			for link in service_links: link.enabled = true
 			_save_progress()
 			hud.show_message("Saluran surut. Pintu kolam sudah bisa dibuka.")
-	if player.is_on_floor() and player.position.y > -3.2: last_safe = player.position
+	if player.is_on_floor() and player.climb_elapsed < 0.0 and player.position.y > -3.2: last_safe = player.position
 	if player.position.y < -6:
 		player.position = last_safe+Vector3(0,.08,0)
 		player.velocity = Vector3.ZERO

@@ -38,7 +38,7 @@ final class DeviceStats {
             ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
             ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
             manager.getMemoryInfo(memory);
-            text.append(String.format(Locale.ROOT, "\nRAM tab terpakai %.1f dari %.1f GB", (memory.totalMem - memory.availMem) / 1e9, memory.totalMem / 1e9));
+            text.append(String.format(Locale.ROOT, "\nMemori game %d MB   RAM tab %.1f dari %.1f GB", android.os.Debug.getNativeHeapAllocatedSize() / 1048576, (memory.totalMem - memory.availMem) / 1e9, memory.totalMem / 1e9));
             Intent battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             if (battery != null) {
                 text.append(String.format(Locale.ROOT, "\nBaterai %.1f°C", battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0));

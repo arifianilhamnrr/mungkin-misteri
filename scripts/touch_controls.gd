@@ -3,6 +3,7 @@ extends Control
 const UISkin=preload("res://scripts/ui_skin.gd")
 const ART:="res://assets/ui/android_touch/"
 signal interact_pressed
+signal jump_pressed
 signal lighter_hold_changed(pressed: bool)
 signal sprint_hold_changed(pressed: bool)
 signal pause_pressed
@@ -26,10 +27,11 @@ func _ready() -> void:
 	joystick_base=load(ART+"joystick/joystick_base.png")
 	joystick_knob=load(ART+"joystick/joystick_knob_normal.png")
 	joystick_pressed=load(ART+"joystick/joystick_knob_pressed.png")
-	_make_button("interact","interact",Vector2(-238,-148),"AMBIL")
-	lighter_button=_make_button("lighter","lighter",Vector2(-124,-260),"TAHAN API")
-	_make_button("sprint","sprint",Vector2(-124,-148),"LARI")
-	var pause:=_make_button("pause","pause",Vector2(24,24),"")
+	_make_button("interact","interact",Vector2(-242,-128))
+	lighter_button=_make_button("lighter","lighter",Vector2(-124,-246))
+	_make_button("sprint","sprint",Vector2(-124,-128))
+	_make_button("jump","jump",Vector2(-242,-246))
+	var pause:=_make_button("pause","pause",Vector2(24,24))
 	pause.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	pause.position=Vector2(24,24)
 	pause.custom_minimum_size=Vector2(72,72)
@@ -41,7 +43,7 @@ func _ready() -> void:
 	visibility_changed.connect(func():
 		if not is_visible_in_tree(): reset())
 
-func _make_button(action: String,asset: String,offset: Vector2,label_text: String) -> Button:
+func _make_button(action: String,asset: String,offset: Vector2) -> Button:
 	var button:=Button.new()
 	button.name=action.to_pascal_case()
 	button.toggle_mode=true
@@ -60,18 +62,6 @@ func _make_button(action: String,asset: String,offset: Vector2,label_text: Strin
 		style.content_margin_bottom=0
 		button.add_theme_stylebox_override(state,style)
 	add_child(button)
-	if not label_text.is_empty():
-		var label:=Label.new()
-		label.text=label_text
-		label.add_theme_font_size_override("font_size",14)
-		label.add_theme_color_override("font_color",Color("e1d9ca"))
-		label.add_theme_color_override("font_shadow_color",Color.BLACK)
-		label.add_theme_constant_override("shadow_offset_y",2)
-		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		label.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		label.position=Vector2(-12,103)
-		label.size=Vector2(128,22)
-		button.add_child(label)
 	action_buttons[action]=button
 	return button
 
@@ -86,6 +76,8 @@ func _set_action(action: String,pressed: bool) -> void:
 		"sprint": sprint_hold_changed.emit(pressed)
 		"interact":
 			if pressed: interact_pressed.emit()
+		"jump":
+			if pressed: jump_pressed.emit()
 		"pause":
 			if pressed: pause_pressed.emit()
 

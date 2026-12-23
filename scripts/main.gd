@@ -117,6 +117,8 @@ func _ready() -> void:
 	input_profile.changed.connect(_on_profile_changed)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	player.haptic_requested.connect(haptics.play)
+	player.striking.connect(haptics.hold)
+	player.rescued.connect(func(): hud.show_message("Kembali ke pijakan terakhir."))
 	menu_audio=get_node_or_null("/root/MenuBgm")
 	if menu_audio==null:
 		menu_audio=preload("res://scripts/menu_music.gd").new()
@@ -151,6 +153,7 @@ func _ready() -> void:
 	hud.interact_requested.connect(_interact)
 	hud.lighter_hold_changed.connect(func(pressed: bool):
 		player.touch_lighter_held = pressed and player.input_enabled)
+	hud.touch.jump_pressed.connect(player.jump)
 	hud.touch.sprint_hold_changed.connect(func(pressed: bool):
 		player.touch_sprinting=pressed and player.input_enabled)
 	hud.pause_requested.connect(_toggle_pause)
@@ -181,7 +184,7 @@ func _install_input() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_fast": [KEY_SHIFT], "interact": [KEY_E],
-		"lighter": [KEY_F], "pause_game": [KEY_ESCAPE],
+		"lighter": [KEY_F], "jump": [KEY_SPACE], "pause_game": [KEY_ESCAPE],
 		"look_left": [], "look_right": [], "look_up": [], "look_down": [],
 	}
 	for action in keys:
@@ -205,12 +208,12 @@ func _install_input() -> void:
 		event.axis = axes[action][0]
 		event.axis_value = axes[action][1]
 		InputMap.action_add_event(action, event)
-	for action in {"interact": JOY_BUTTON_A,
-		"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}:
+	var buttons := {"interact": JOY_BUTTON_A, "jump": JOY_BUTTON_X,
+		"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}
+	for action in buttons:
 		var event := InputEventJoypadButton.new()
 		event.device = -1
-		event.button_index = {"interact": JOY_BUTTON_A,
-			"move_fast": JOY_BUTTON_LEFT_SHOULDER, "pause_game": JOY_BUTTON_START}[action]
+		event.button_index = buttons[action]
 		InputMap.action_add_event(action, event)
 
 	var trigger := InputEventJoypadMotion.new()
@@ -729,7 +732,7 @@ func _process(delta: float) -> void:
 	# After a chapter change the browser needs one click before the view can turn.
 	if web_build and input_profile.kind == "keyboard" and not hud.note_panel.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		hud.show_message("Klik layar untuk menggerakkan pandangan.")
-	if player.is_on_floor() and player.position.y > -4:
+	if player.is_on_floor() and player.climb_elapsed < 0.0 and player.position.y > -4:
 		save_anchor = player.position
 	autosave_elapsed += delta
 	if autosave_elapsed >= 15.0: _save_progress()

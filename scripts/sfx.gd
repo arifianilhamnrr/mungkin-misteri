@@ -110,6 +110,11 @@ func advance_footsteps(delta: float, speed: float, grounded: bool, can_move: boo
 	next_step_distance = lerpf(WALK_STEP_DISTANCE, RUN_STEP_DISTANCE, intensity)
 	distance_since_step = 0.0
 
+## Both feet at once, a little heavier than a step.
+func play_landing() -> void:
+	_play(left_foot, "step_left_" + str(_choose(-1)), -1, 0.92, -11.0)
+	_play(right_foot, "step_right_" + str(_choose(-1)), 1, 0.9, -13.0)
+
 func play_lighter(failed: bool) -> void:
 	# Exactly one click at the real strike, even when the flame fails to catch.
 	# The rig plays the wheel itself; this older click only fills in without it.

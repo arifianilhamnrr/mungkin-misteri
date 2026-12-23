@@ -77,7 +77,7 @@ func report() -> String:
 	lines.append("GPU: %.1f ms" % gpu_ms if gpu_ms > 0.01 else "GPU: tidak dilaporkan perangkat")
 	lines.append("Gambar %d   segitiga %d rb" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	lines.append("%s   %d×%d (%d%%)" % [Quality.NAMES[Quality.level()], roundi(size.x * keeper.scale), roundi(size.y * keeper.scale), roundi(keeper.scale * 100.0)])
-	lines.append("Memori GPU %d MB   game %d MB" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576])
+	lines.append("Memori GPU %d MB" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576))
 	if OS.get_name() == "Android" and Engine.has_singleton("RumahUpdateInstaller"):
 		var plugin := Engine.get_singleton("RumahUpdateInstaller")
 		if plugin.has_java_method("deviceStats"):

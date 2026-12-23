@@ -28,7 +28,12 @@ func run() -> void:
 	game.input_profile._set_profile("touch",-1)
 	await process_frame
 	var touch=game.hud.touch
-	check(touch.visible and touch.action_buttons.size()==4,"Android shows only the four implemented touch actions")
+	check(touch.visible and touch.action_buttons.size()==5,"Android shows only the five implemented touch actions")
+	check(touch.find_children("*","Label",true,false).is_empty(),"Buttons speak through their pictures, without captions")
+	game.hud.set_prompt("lighter","Tahan untuk menyalakan")
+	check(game.hud.prompt_icon.texture.resource_path.contains("touch_lighter"),"The hint shows the lighter button when the lighter is meant")
+	game.hud.set_prompt("interact","Baca")
+	check(game.hud.prompt_icon.texture.resource_path.contains("touch_interact"),"And the hand when something can be used")
 	var centre: Vector2=touch._stick_center()
 	finger(touch,0,centre,true)
 	drag(touch,0,centre+Vector2(0,-50),Vector2(0,-50))

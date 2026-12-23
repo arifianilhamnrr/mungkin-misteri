@@ -136,13 +136,13 @@ func _refresh_profile() -> void:
 	touch.visible = touch_enabled and not menu.visible and not note_panel.visible
 	if not touch.visible:
 		touch.reset()
-	prompt_icon.texture = icon_texture(profile.icon(prompt_action))
+	prompt_icon.texture = _action_icon(prompt_action)
 	if touch_enabled:
-		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan ikon korek untuk menyalakan api; ketuk untuk memadamkan.\nAMBIL untuk berinteraksi   /   Tahan LARI untuk bergerak cepat."
+		controls_label.text = "Geser kiri untuk berjalan, kanan-tengah untuk melihat.\nTahan ikon korek untuk menyalakan api; ketuk untuk memadamkan.\nIkon tangan berinteraksi   /   Panah ganda ditahan untuk lari   /   Panah atas lompat dan memanjat."
 	elif profile.kind == "keyboard":
-		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Esc untuk jeda"
+		controls_label.text = "WASD bergerak   /   Mouse melihat   /   Shift bergerak cepat\nTahan F untuk menyalakan korek. Tekan F untuk memadamkan.\nE untuk berinteraksi   /   Spasi lompat dan memanjat   /   Esc untuk jeda"
 	else:
-		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nTahan L1 untuk lari   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Options" if profile.kind == "playstation" else "Menu"]
+		controls_label.text = "Analog kiri bergerak   /   Analog kanan melihat\nTahan %s untuk korek. %s untuk berinteraksi.\nTahan L1 untuk lari   /   %s lompat dan memanjat   /   %s untuk jeda" % [profile.instruction("lighter"), profile.instruction("interact"), "Kotak" if profile.kind == "playstation" else "X", "Options" if profile.kind == "playstation" else "Menu"]
 	if not menu_context_text.is_empty():
 		controls_label.text = menu_context_text
 	_apply_layout()
@@ -158,12 +158,18 @@ func _apply_layout() -> void:
 	toast.offset_top = -118 if touch_enabled else -65
 	toast.offset_bottom = -76 if touch_enabled else -23
 
+## On a touch screen the hint shows the very button to press, not a generic hand.
+func _action_icon(action: String) -> Texture2D:
+	if profile.kind == "touch" and action in ["interact", "lighter"]:
+		return load(Touch.ART + "action_buttons/touch_%s_normal.png" % action)
+	return icon_texture(profile.icon(action))
+
 func set_prompt(action: String, text: String) -> void:
 	prompt_action = action
 	prompt.text = text
 	prompt_group.visible = not text.is_empty() and not menu.visible
 	if profile != null:
-		prompt_icon.texture = icon_texture(profile.icon(action))
+		prompt_icon.texture = _action_icon(action)
 
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label := Label.new()

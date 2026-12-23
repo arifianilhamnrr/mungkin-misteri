@@ -59,7 +59,7 @@ func instruction(action: String) -> String:
 	if kind == "keyboard":
 		return "E" if action == "interact" else "F"
 	if kind == "touch":
-		return "AMBIL" if action == "interact" else "API"
+		return "ikon tangan" if action == "interact" else "ikon korek"
 	if action == "interact":
 		return "tombol silang" if kind == "playstation" else "A"
 	return "R2" if kind == "playstation" else "RT"

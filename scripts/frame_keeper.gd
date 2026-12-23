@@ -16,6 +16,8 @@ var settle := 2.5
 var steady := 0.0
 var slow := 0.0
 var since_raise := 99.0
+var since_limit := 0.0
+var worst := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -36,27 +38,36 @@ func _process(delta: float) -> void:
 		settle = maxf(settle, 1.0)
 	elapsed += delta
 	frames += 1
+	worst = maxf(worst, delta)
 	if elapsed < WINDOW:
 		return
 	fps = frames / elapsed
 	var span := elapsed
+	# One hitch from loading a sound or a shader is not a slow graphics chip.
+	var usual := (frames - 1) / maxf(elapsed - worst, 0.001) if frames > 4 else fps
 	frames = 0
 	elapsed = 0.0
+	worst = 0.0
 	if settle > 0.0:
 		settle -= span
 		return
-	judge(fps, span)
+	judge(usual, span)
 
 func judge(rate: float, span: float) -> void:
 	var limits := Quality.resolution_range()
 	if limits.x == limits.y:
 		return
 	since_raise += span
+	# Rooms differ: a limit found in a heavy one is forgotten after a while.
+	since_limit += span
+	if since_limit > 45.0:
+		ceiling = limits.y
 	if rate < BAD:
 		steady = 0.0
 		# The last step up was one too many: remember that.
 		if since_raise < 3.0:
 			ceiling = maxf(limits.x, scale - 0.05)
+			since_limit = 0.0
 		if scale > limits.x + 0.001:
 			# Far off target drops further at once.
 			scale = maxf(limits.x, scale - (0.12 if rate < 40.0 else 0.06))
@@ -70,7 +81,7 @@ func judge(rate: float, span: float) -> void:
 	elif rate >= GOOD:
 		slow = 0.0
 		steady += span
-		if steady > 8.0 and scale < minf(ceiling, limits.y) - 0.001:
+		if steady > 5.0 and scale < minf(ceiling, limits.y) - 0.001:
 			scale = minf(minf(ceiling, limits.y), scale + 0.05)
 			steady = 0.0
 			since_raise = 0.0
