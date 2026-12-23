@@ -131,6 +131,7 @@ func _build_viewmodel() -> void:
 	_set_viewmodel_layers(view_rig)
 	flame_visual = Flame.create(0.034, 0.013)
 	flame_visual.layers = 2
+	flame_visual.material_override.set_shader_parameter("hollow", 0.88)
 	wick_anchor.add_child(flame_visual)
 	flame_light = OmniLight3D.new()
 	flame_light.name = "LighterLight"

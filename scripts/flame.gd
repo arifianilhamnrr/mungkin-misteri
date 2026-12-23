@@ -6,6 +6,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, skip_vertex_transform, shadows_disabled;
 uniform float seed = 0.0;
 uniform float strength = 1.0;
+// Clear cone at the base, so a wick standing inside the flame stays visible.
+uniform float hollow = 0.0;
 void vertex() {
 	vec3 base = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
@@ -29,7 +31,8 @@ void fragment() {
 	colour = mix(colour, vec3(1.0, 0.93, 0.72), core);
 	colour = mix(vec3(0.18, 0.34, 0.95), colour, smoothstep(0.03, 0.24, h));
 	ALBEDO = colour * strength;
-	ALPHA = body * (1.0 - smoothstep(0.82, 1.0, h));
+	float cone = (1.0 - smoothstep(0.24, 0.42, h)) * (1.0 - smoothstep(0.18, 0.55, abs(x)));
+	ALPHA = body * (1.0 - smoothstep(0.82, 1.0, h)) * (1.0 - hollow * cone);
 }
 """
 

@@ -6,8 +6,10 @@ const Lighter = preload("res://scripts/lighter_state.gd")
 const HINGE := Vector3(0.0201, 0.0374, 0.0)
 const WHEEL := Vector3(-0.013, 0.0452, 0.0)
 const CLOSED_ANGLE := 135.0 * PI / 180.0
-## Top of the wick, centred inside the perforated chimney, level with its rim.
-const WICK_TIP := Vector3(-0.001, 0.0532, 0.0)
+## Top of the wick, centred in the perforated chimney and peeking over its rim.
+const WICK_TIP := Vector3(-0.001, 0.0555, 0.0)
+## How much of the wick end burns: the flame starts this far down the cord.
+const WICK_BURN := 0.0095
 const WICK_BASE := 0.0385
 
 var lid: Node3D
@@ -53,7 +55,7 @@ func _pivot(model: Node3D, part: String, origin: Vector3) -> Node3D:
 ## striker wheel, so the flame burned beside the chimney.
 func _add_wick(model: Node3D) -> void:
 	# The flame wraps the charred end rather than sitting on top of it.
-	model.get_node("WickAnchor").position = _wick_point(1.0) - Vector3(0, 0.0022, 0)
+	model.get_node("WickAnchor").position = _wick_point(1.0) - Vector3(0, WICK_BURN, 0)
 	var wick := MeshInstance3D.new()
 	wick.name = "Wick"
 	wick.mesh = _braided_cotton()
