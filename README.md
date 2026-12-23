@@ -185,10 +185,14 @@ python .ci/pack_assets.py --password-file /lokasi/privat/assets-password
 Setiap permainan memilih 6–7 lokasi potensial dari tujuh kandidat di kedua jalur.
 Jeda antarkemunculan 12–22 detik; lokasi dapat aktif lagi setelah 60–90 detik.
 Enam jenis model dipilih melalui giliran yang diacak, tanpa pengulangan langsung.
-Delay 0,7–2,1 detik dan durasi penampakan 4,8–8,5 detik. Ini penampakan dengan gerak sederhana,
-belum AI mengejar. Model Resident Evil merupakan tubuh tergeletak tanpa rig.
-Tiga tambahan: Creeping Flesh, Flyboy Zombie, dan Creepy Doll Head. Ketiganya statis,
-dengan versi ringan sekitar 18 ribu, 15 ribu, dan 12 ribu segitiga serta tekstur 512 px.
+Delay 0,7–2,1 detik dan durasi penampakan 4,8–8,5 detik. Penampakan mendekati
+pemain dan berhenti sejarak lengan; belum AI mengejar antar ruangan.
+
+Gerak dibuat di `scripts/apparition.gd`: model bertulang berjalan dengan kaki yang
+menapak, `flyboy` dan `creeping_flesh` diberi tulang saat dimuat memakai bobot di
+`assets/rigs` (dihitung sekali oleh `tools/build_rigs.py`), mayat tanpa kepala
+menyeret diri, dan kepala boneka melayang sambil menoleh. Jika mesh sumber diganti,
+hitung ulang bobotnya; tanpa bobot yang cocok model tampil diam.
 Kepala boneka melayang dan membuat pemain pingsan acak 5–10 detik setelah terlihat.
 Kamera turun dan pandangan menghitam, korek padam, gerak/interaksi terkunci sampai sadar.
 Pemain bangun di posisi yang sama; jeda menghentikan durasi pingsan. Penampakan baru

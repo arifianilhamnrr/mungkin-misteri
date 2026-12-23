@@ -473,8 +473,16 @@ func _start_haunt(variant: int = 0) -> void:
 		var floor_point := NavigationServer3D.map_get_closest_point(navigation_map,ghost.position)
 		if floor_point.distance_to(ghost.position) < 3:
 			ghost.position = floor_point+Vector3(0,1.25 if variant==5 else 0,0)
-			haunt_origin = ghost.position
 			player.audio.ghost_player.global_position = floor_point+Vector3(0,1.1,0)
+
+## The basement has steps and ledges; keep the body on whatever floor is below.
+func _ground_ghost() -> void:
+	if active_ghost == 5: return
+	var query := PhysicsRayQueryParameters3D.create(ghost.position+Vector3(0,.7,0),ghost.position-Vector3(0,.8,0))
+	query.collision_mask = 1
+	query.exclude = [player.get_rid()]
+	var floor: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if floor: ghost.position.y = floor.position.y
 
 func _next_chapter_scene() -> String:
 	return ""

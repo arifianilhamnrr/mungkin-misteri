@@ -9,6 +9,7 @@ const Director = preload("res://scripts/encounter_director.gd")
 const Props = preload("res://scripts/props.gd")
 const Decor = preload("res://scripts/decor.gd")
 const Scares = preload("res://scripts/scares.gd")
+const Apparition = preload("res://scripts/apparition.gd")
 var scares
 var decor_refs: Dictionary = {}
 const SaveGame = preload("res://scripts/save_game.gd")
@@ -31,7 +32,7 @@ var haunt_duration := GHOST_DURATION
 var input_profile = InputProfile.new()
 var haptics
 var ghost: Node3D
-var ghost_materials: Array[StandardMaterial3D] = []
+var apparitions: Array = []
 var unconscious := false
 var blackout_elapsed := 0.0
 var blackout_duration := 0.0
@@ -63,7 +64,6 @@ var archive_chest: StaticBody3D
 var ghost_variants: Array[Node3D] = []
 var haunt_events: Array[Dictionary] = []
 var haunt_cooldown := 0.0
-var haunt_origin := Vector3.ZERO
 var active_ghost := 0
 var emergency_lights: Array[OmniLight3D] = []
 var atmosphere: Environment
@@ -562,6 +562,9 @@ func _process(delta: float) -> void:
 	if web_build and _web_lost_mouse():
 		_toggle_pause()
 		return
+	# After a chapter change the browser needs one click before the view can turn.
+	if web_build and input_profile.kind == "keyboard" and not hud.note_panel.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		hud.show_message("Klik layar untuk menggerakkan pandangan.")
 	if player.is_on_floor() and not player.climbing and player.position.y > -4:
 		save_anchor = player.position
 	autosave_elapsed += delta
@@ -664,7 +667,9 @@ func _make_ghost() -> void:
 		model.set_meta("asset_id",id)
 		model.set_meta("loaded_path",path)
 		add_child(model)
-		_prepare_ghost_nodes(model)
+		var apparition := Apparition.new()
+		apparition.setup(model, id if path.ends_with(id + ".scn") else "ghost")
+		apparitions.append(apparition)
 		model.visible = false
 		ghost_variants.append(model)
 	ghost = ghost_variants[0]
@@ -680,19 +685,6 @@ func _make_ghost() -> void:
 	var selected: Array[int] = director.plan()
 	for i in haunt_events.size():
 		haunt_events[i]["enabled"] = i in selected
-
-func _prepare_ghost_nodes(node: Node) -> void:
-	if node is MeshInstance3D:
-		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for surface in node.mesh.get_surface_count():
-			var material: StandardMaterial3D = node.get_active_material(surface).duplicate()
-			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			material.albedo_color = Color(0.13, 0.17, 0.19, 0)
-			node.set_surface_override_material(surface, material)
-			ghost_materials.append(material)
-	for child in node.get_children():
-		_prepare_ghost_nodes(child)
 
 func _start_haunt(variant: int = 0) -> void:
 	if ghost_elapsed >= 0.0:
@@ -714,23 +706,12 @@ func _start_haunt(variant: int = 0) -> void:
 	ghost.position = player.position + forward * distance
 	ghost.position.y = player.position.y+(1.25 if variant==5 else 0)
 	ghost.rotation.y = player.rotation.y
-	haunt_origin = ghost.position
+	apparitions[variant].reset()
 	player.lighter.set_haunted(true)
 	if player.lighter.is_lit():
 		player.lighter.extinguish("presence")
 	haptics.play("ghost")
 	player.audio.play_ghost(ghost.global_position + Vector3(0, 1.1 if variant != 2 else 0.25, 0), variant)
-	_start_ghost_animation(ghost)
-
-func _start_ghost_animation(node: Node) -> void:
-	if node is AnimationPlayer:
-		for animation in node.get_animation_list():
-			if animation != "RESET":
-				node.speed_scale = 0.65
-				node.play(animation)
-				break
-	for child in node.get_children():
-		_start_ghost_animation(child)
 
 func _advance_ghost(delta: float) -> void:
 	for event in haunt_events:
@@ -760,10 +741,8 @@ func _advance_ghost(delta: float) -> void:
 		ghost_caused_blackout=true
 		_begin_blackout(director.blackout_duration())
 	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((haunt_duration - ghost_elapsed) / 1.2, 0.0, 1.0)
-	for material in ghost_materials:
-		material.albedo_color.a = alpha * 0.82
-	if active_ghost not in [2,5]:
-		ghost.position = haunt_origin + player.global_basis.z * minf(ghost_elapsed * 0.10, 0.7)
+	apparitions[active_ghost].set_fade(alpha)
+	_move_ghost(delta)
 	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
 		ghost_elapsed = -1.0
@@ -771,6 +750,28 @@ func _advance_ghost(delta: float) -> void:
 		player.audio.finish_ghost()
 		haunt_cooldown = director.cooldown()
 		player.lighter.set_haunted(false)
+
+## It comes toward the player, stopping at arm's length and never through a wall.
+func _move_ghost(delta: float) -> void:
+	var toward: Vector3 = (player.global_position - ghost.position) * Vector3(1, 0, 1)
+	var distance := toward.length()
+	var moved: float = apparitions[active_ghost].advance(delta, distance)
+	if distance < 0.05:
+		return
+	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * 3.0, 1.0))
+	if moved <= 0.0 or distance <= 1.15:
+		return
+	var from := ghost.position + Vector3(0, 0.6, 0)
+	var query := PhysicsRayQueryParameters3D.create(from, from + toward.normalized() * (moved + 0.35))
+	query.exclude = [player.get_rid()]
+	query.collision_mask = 1
+	if get_world_3d().direct_space_state.intersect_ray(query):
+		return
+	ghost.position += toward.normalized() * moved
+	_ground_ghost()
+
+func _ground_ghost() -> void:
+	pass
 
 func _find_target() -> StaticBody3D:
 	var from: Vector3 = player.camera.global_position

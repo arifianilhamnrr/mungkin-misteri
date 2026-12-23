@@ -105,6 +105,11 @@ Original PNGs preserved. Godot nine-slice panels/buttons, dynamic labels and mul
 Font: Liberation Serif (Regular/Bold), SIL Open Font License 1.1.
 Full font copyright and license: assets/ui/fonts/LIBERATION-LICENSE.txt (FONT-LICENSE.txt in Windows ZIP).
 
+Changes made at run time for this game: apparition scans without a rig (Flyboy,
+Creeping Flesh) receive an added skeleton and skin weights; rigged and unrigged
+apparitions are re-animated by code and drawn with a spectral shader; the lighter's
+lid and striker wheel are moved separately; hand bones are re-posed.
+
 Game engine: Godot Engine (https://godotengine.org), MIT License.
 Copyright (c) 2014-present Godot Engine contributors.
 Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
