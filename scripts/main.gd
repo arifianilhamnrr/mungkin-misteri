@@ -71,6 +71,7 @@ const Chapter = preload("res://scripts/chapter.gd")
 const Batcher = preload("res://scripts/batcher.gd")
 const Quality = preload("res://scripts/quality.gd")
 const FrameKeeper = preload("res://scripts/frame_keeper.gd")
+const Opening = preload("res://scripts/opening.gd")
 var chapter = Chapter.new()
 var chapter_time := 0.0
 var chapter_finished := false
@@ -652,7 +653,7 @@ func begin_game() -> void:
 				"extinguished":player.lighter.has_extinguished,
 				"profile":input_profile.kind,"device":input_profile.device_id})
 			get_tree().paused = false
-			get_tree().change_scene_to_file(next_scene)
+			Opening.travel(get_tree(), next_scene, "CHAPTER 2", "Kolam Ingatan")
 		return
 	if not started:
 		menu_audio.leave_menu()
@@ -1271,7 +1272,8 @@ func _continue_game() -> void:
 	# Reload even when the chapter matches so the world always starts clean.
 	get_tree().set_meta("saved_game_restore",saved_progress)
 	get_tree().paused = false
-	get_tree().change_scene_to_file(saved_progress.scene)
+	var second: bool = "chapter2" in saved_progress.scene
+	Opening.travel(get_tree(), saved_progress.scene, "CHAPTER 2" if second else "CHAPTER 1", "Kolam Ingatan" if second else "Catatan yang Hilang")
 
 func _save_and_quit() -> void:
 	if started and not _save_progress(): return

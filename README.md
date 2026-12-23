@@ -57,6 +57,13 @@ Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
 Jeda menghentikan musik, SFX, dan waktu permainan. Nyala korek
 tetap menghitung panas saat membaca, seperti saat berjalan biasa.
 
+## Ikon dan pembuka
+
+Rumahnya adalah wajahnya: jendela jadi mata, pintu jadi mulut dengan gigi hantu. Ikon,
+splash, dan lapisan animasi dibuat oleh `python tools/build_boot_art.py`.
+`scenes/boot.tscn` memutar pembuka (`scripts/opening.gd`) sambil memuat game di latar;
+satu ketukan melewatinya. Layar yang sama, tanpa rumah, dipakai saat pindah chapter.
+
 ## Performa
 
 Target: 60 fps di tablet kelas Helio G100 (Mali-G57 MC2), minimal 45. Belum diukur di

@@ -13,11 +13,11 @@ config_version=5
 config/name="Rumah Singgah — Chapters 1 & 2"
 config/description="Horor first person: dua chapter, korek, puzzle, dan penampakan."
 config/version="0.1.1"
-config/icon="res://assets/ui/app_icon.svg"
-boot_splash/bg_color=Color(0.02353, 0.02353, 0.03137, 1)
+config/icon="res://assets/ui/boot/app_icon.png"
+boot_splash/bg_color=Color(0.02353, 0.01176, 0.01569, 1)
 boot_splash/image="res://assets/ui/boot/splash.png"
 boot_splash/stretch_mode=1
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
 [autoload]

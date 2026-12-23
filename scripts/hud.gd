@@ -184,8 +184,17 @@ func _build_menu(canvas: Control) -> void:
 	canvas.add_child(menu)
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.008, 0.01, 0.014, 0.96)
+	shade.color = Color(0.010, 0.006, 0.008, 0.97)
 	menu.add_child(shade)
+	# The same night as in the opening, far off behind the panel.
+	var night := TextureRect.new()
+	night.texture = load("res://assets/ui/boot/intro_sky.jpg")
+	night.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	night.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	night.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	night.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	night.modulate = Color(1, 1, 1, 0.34)
+	menu.add_child(night)
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu.add_child(center)
