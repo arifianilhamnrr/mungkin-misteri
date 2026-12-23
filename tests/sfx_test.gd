@@ -110,6 +110,7 @@ func _run() -> void:
 	game.player.position.x += 1.5
 	check(sfx.voice_player.global_position.is_equal_approx(origin), "Apparition audio is anchored in the world")
 	check(sfx.left_foot.global_position.x > 1, "Foot source follows player")
+	game.player.position = Vector3(0, 0.05, -10)
 	game._start_haunt(1)
 	check(cues.back().clip == "voice_zombie", "Actual apparition triggers its SFX")
 	await process_frame

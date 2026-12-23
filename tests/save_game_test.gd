@@ -126,12 +126,10 @@ func _run() -> void:
 	game.player.position=Vector3(-.4,.05,23)
 	game.save_anchor=game.player.position
 	game.player.lighter.state=4
-	game.climbing=true
-	game.player.climbing=true
 	game.player.position=Vector3(0,2,-25)
 	game._save_progress()
 	saved=store.load_game()
-	check(Vector3(saved.player.position[0],saved.player.position[1],saved.player.position[2]).distance_to(Vector3(-.4,.05,23))<.001,"Saving while climbing uses the last stable footing")
+	check(Vector3(saved.player.position[0],saved.player.position[1],saved.player.position[2]).distance_to(Vector3(-.4,.05,23))<.001,"Saving in midair uses the last stable footing")
 	check(saved.player.lighter.state==1,"An unfinished ignition does not resume while holding")
 	check(is_equal_approx(absf(saved.world.doors.Object_250),PI/2),"An opening door saves its completed angle")
 	await remove(game)
@@ -140,7 +138,7 @@ func _run() -> void:
 	check(game.chapter.pump_progress==1 and game.chapter.pump_mounted,"Partial pump progress survives loading")
 	check(game.mounted_wheel.visible and game.valve_handles[1].rotation.x>1,"Mounted wheel and valve visuals are restored")
 	check(game.chapter.records.has("record_darma"),"Collected archive record persists")
-	check(not game.climbing and not game.player.climbing and game.player.input_enabled,"Loading never resumes a traversal tween")
+	check(game.player.input_enabled,"Loading hands control back to the player")
 	check(game.pump_door.get_meta("opened") and absf(game.pump_door.get_meta("hinge").rotation.y)>1.5,"Door rotation and opened flag restore together")
 	await process_frame
 	check(not is_instance_valid(game.wheel_pickup),"Collected wheel does not respawn")

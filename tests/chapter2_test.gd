@@ -48,6 +48,30 @@ func use(target: StaticBody3D) -> void:
 	check(reachable,"Clear standing point and real ray reach "+str(target.get_meta("kind")))
 	if reachable: game._interact()
 	await process_frame
+func walk(label: String, start: Vector3, points: Array) -> void:
+	var player = game.player
+	player.position = start
+	player.velocity = Vector3.ZERO
+	player.rotation = Vector3.ZERO
+	player.input_enabled = true
+	for point in points:
+		var arrived := false
+		var flat: float = Vector2(point.x-player.position.x,point.z-player.position.z).length()
+		for frame in int(flat*110)+90:
+			var offset: Vector3 = point-player.position
+			var planar := Vector2(offset.x,offset.z)
+			if planar.length()<.25:
+				arrived = absf(offset.y)<.5
+				break
+			player.touch_move = planar.normalized()
+			player._physics_process(1.0/60)
+		if not arrived:
+			check(false,"Walk %s: stopped at %s before %s" % [label,player.position,point])
+			player.touch_move = Vector2.ZERO
+			return
+	player.touch_move = Vector2.ZERO
+	check(true,label)
+	await physics_frame
 func _run() -> void:
 	game = load("res://scenes/chapter2.tscn").instantiate()
 	root.add_child(game)
@@ -108,41 +132,47 @@ func _run() -> void:
 	await use(items("register")[0])
 	check(game.chapter.restored and game.hud.note_panel.visible,"Matching actions restores the original register")
 	game._interact()
-	# Verify both authored ledge transitions have safe landing space.
-	for ladder in items("service_ladder"):
-		check(clear_at(ladder.get_meta("landing")+Vector3(0,.05,0)),"Service ladder landing is physically clear")
-	var ladder: StaticBody3D = items("service_ladder")[0]
-	game.player.position = ladder.position-Vector3(0,.9,0)
-	game._use_ladder(ladder)
-	check(game.climbing and not game.player.input_enabled,"Ladder traversal owns player motion")
-	await create_timer(.15).timeout
-	game._toggle_pause()
-	var stopped: Vector3 = game.player.position
-	await create_timer(.15).timeout
-	check(game.player.position.is_equal_approx(stopped),"Pause freezes ladder traversal")
-	game.begin_game()
-	check(not game.player.input_enabled,"Resume button does not release movement mid-climb")
-	await create_timer(.1).timeout
-	game._toggle_pause()
-	var paused_again: Vector3 = game.player.position
-	await create_timer(.1).timeout
-	check(game.player.position.is_equal_approx(paused_again),"Second pause still freezes traversal")
-	game._toggle_pause()
-	check(not game.player.input_enabled,"Escape resume retains ladder control")
-	await create_timer(1.6).timeout
-	check(not game.climbing and game.player.position.distance_to(ladder.get_meta("landing"))<.15,"Ladder finishes at its destination")
-	# Return upstairs over the original mesh, rather than assuming a visual staircase works.
-	game.player.position = Vector3(0,-1.16,-23)
-	game.player.velocity = Vector3.ZERO
-	var stair_top := Vector3(-.4,.04,-17)
-	for frame in 240:
-		var offset: Vector3 = stair_top-game.player.position
-		var planar := Vector2(offset.x,offset.z)
-		if planar.length()<.3: break
-		game.player.touch_move = planar.normalized()
-		game.player._physics_process(1.0/60)
-		await physics_frame
-	check(game.player.position.distance_to(stair_top)<.6,"Player can ascend the original staircase to return the records: " + str(game.player.position))
+	# The whole pool can be explored on foot: no button, no teleport, no automatic walk.
+	check(items("service_ladder").is_empty(),"Stairs need no interaction")
+	for door in items("authored_door"): game._open_source_door(door)
+	await create_timer(.6).timeout
+	await walk("down the entrance stairs",Vector3(-.4,.05,-16.5),[Vector3(-.4,-1.2,-22.3)])
+	await walk("service stairs into the pool",game.player.position,[Vector3(-.5,-1.2,-23.2),Vector3(-.5,-2.4,-29.6)])
+	await walk("across the pool to Ari's drum",game.player.position,[Vector3(-4,-2.4,-30.6),Vector3(-11.6,-2.4,-30.6),Vector3(-11.2,-2.4,-34.95)])
+	await walk("up to the western walkway",game.player.position,[Vector3(-15.5,-1.13,-34.95)])
+	await walk("western walkway and back",game.player.position,[Vector3(-15.7,-1.13,-33),Vector3(-15.7,-1.1,-23.5),Vector3(-15.7,-1.13,-33),Vector3(-15.5,-1.13,-34.7)])
+	await walk("through the green door to Mira's file",game.player.position,[Vector3(-15.4,-1.1,-36.4),Vector3(-15.2,-2.3,-38.7),Vector3(-13.6,-2.3,-36.9),Vector3(-12.5,-2.3,-36.9),Vector3(-12.5,-1.13,-41),Vector3(-10,-1.13,-41.2)])
+	await walk("and all the way back",game.player.position,[Vector3(-12.5,-1.13,-41),Vector3(-12.5,-2.3,-36.9),Vector3(-13.6,-2.3,-36.9),Vector3(-15.2,-2.3,-38.7),Vector3(-15.4,-1.1,-36.4),Vector3(-15.5,-1.13,-34.95),Vector3(-11.2,-2.4,-34.95)])
+	await walk("northern service stairs",Vector3(-1.5,-2.35,-34),[Vector3(0,-2.4,-34.6),Vector3(0,-1.13,-41.4)])
+	await walk("over the repaired catwalk",game.player.position,[Vector3(4.75,-1.13,-41.4),Vector3(4.75,-1.2,-23.2)])
+	await walk("catwalk the other way",game.player.position,[Vector3(4.75,-1.13,-41.4)])
+	await walk("back down to the pool",game.player.position,[Vector3(0,-1.13,-41.5),Vector3(0,-2.4,-34.6)])
+	await walk("up to the entrance again",game.player.position,[Vector3(-.5,-2.4,-30),Vector3(-.5,-1.2,-23.0),Vector3(-.4,-1.2,-22.3),Vector3(-.4,.04,-17)])
+	# Nothing ever stands in a crawl space or walks out of a wall.
+	var places := 0
+	for x in range(-14,6,2):
+		for z in range(-38,-22,2):
+			var floor_y: float = game._floor_height(Vector3(x,-2.0,z))
+			if is_nan(floor_y) or floor_y>-1.9 or not clear_at(Vector3(x,floor_y+.05,z)): continue
+			for turn in 4:
+				game.player.position = Vector3(x,floor_y+.02,z)
+				game.player.rotation.y = turn*PI/2
+				var spot: Vector3 = game.find_ghost_spot()
+				if not spot.is_finite(): continue
+				places += 1
+				var sane: bool = clear_at(spot+Vector3(0,.12,0)) and absf(spot.y-floor_y)<.7
+				if not sane: check(false,"Ghost in a bad spot: "+str(spot)+" for player "+str(game.player.position))
+	check(places>60,"Ghosts still find room to appear: "+str(places))
+	game.player.position = Vector3(-11.2,-2.38,-33.4)
+	game.player.rotation.y = 0
+	game._start_haunt(1)
+	for i in 240:
+		if game.ghost_elapsed<0: break
+		game.lunge_at = -1.0
+		game._advance_ghost(1.0/30)
+		if game.ghost_elapsed>=0 and not game.get_world_3d().direct_space_state.intersect_shape(game._body_query(game.ghost.position,.2),1).is_empty():
+			check(false,"Ghost walked into something at "+str(game.ghost.position))
+			break
 	await use(items("archive_exit")[0])
 	check(game.chapter_finished and paused,"Restored register completes chapter at the original exit")
 	game.input_profile._set_profile("xbox",7)

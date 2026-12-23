@@ -54,6 +54,7 @@ var scare_light: OmniLight3D
 ## Apparitions are solid: nobody walks through them.
 var ghost_body: StaticBody3D
 const GHOST_LAYER := 8
+const FLOAT_HEIGHT := 1.25
 const Flame = preload("res://scripts/flame.gd")
 var player
 var hud
@@ -692,7 +693,7 @@ func _process(delta: float) -> void:
 	# After a chapter change the browser needs one click before the view can turn.
 	if web_build and input_profile.kind == "keyboard" and not hud.note_panel.visible and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		hud.show_message("Klik layar untuk menggerakkan pandangan.")
-	if player.is_on_floor() and not player.climbing and player.position.y > -4:
+	if player.is_on_floor() and player.position.y > -4:
 		save_anchor = player.position
 	autosave_elapsed += delta
 	if autosave_elapsed >= 15.0: _save_progress()
@@ -830,6 +831,11 @@ func _make_ghost() -> void:
 func _start_haunt(variant: int = 0) -> void:
 	if ghost_elapsed >= 0.0:
 		return
+	var spot := find_ghost_spot()
+	if not spot.is_finite():
+		# Nowhere it could really stand: wait until the player is somewhere better.
+		haunt_delay = 1.5
+		return
 	ghost_caused_blackout = false
 	ghost_seen = true
 	ghost_elapsed = 0.0
@@ -840,15 +846,7 @@ func _start_haunt(variant: int = 0) -> void:
 	lunge_at = haunt_duration - 1.6 if variant in [0, 1, 3, 4] and director.rng.randf() < 0.6 else -1.0
 	ghost = ghost_variants[variant]
 	ghost.visible = true
-	# Place in a clear line of sight, rather than through walls after a corner.
-	var forward: Vector3 = Vector3(-player.camera.global_basis.z.x, 0, -player.camera.global_basis.z.z).normalized()
-	var origin: Vector3 = player.global_position + Vector3(0, 0.8, 0)
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * 4.5)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	var distance: float = clampf(origin.distance_to(hit.position) - 0.6, 1.0, 4.0) if hit else 4.0
-	ghost.position = player.position + forward * distance
-	ghost.position.y = player.position.y+(1.25 if variant==5 else 0)
+	ghost.position = spot + Vector3(0, FLOAT_HEIGHT if variant == 5 else 0.0, 0)
 	ghost.rotation.y = player.rotation.y
 	apparitions[variant].reset()
 	ghost_run = 0.0
@@ -864,7 +862,7 @@ func _advance_ghost(delta: float) -> void:
 			event["rearm"]=maxf(0,event.get("rearm",90.0)-delta)
 			if event.rearm<=0: event.done=false
 	haunt_cooldown = maxf(0, haunt_cooldown - delta)
-	if haunt_enabled and not unconscious and not player.climbing and not hud.note_panel.visible and ghost_elapsed < 0 and haunt_cooldown <= 0:
+	if haunt_enabled and not unconscious and not hud.note_panel.visible and ghost_elapsed < 0 and haunt_cooldown <= 0:
 		if haunt_delay >= 0.0:
 			haunt_delay -= delta
 			if haunt_delay <= 0.0:
@@ -907,14 +905,9 @@ func _advance_ghost(delta: float) -> void:
 		player.lighter.set_haunted(false)
 
 func _can_lunge() -> bool:
-	if hud.note_panel.visible or player.climbing or unconscious or not player.input_enabled:
+	if hud.note_panel.visible or unconscious or not player.input_enabled:
 		return false
-	var eye: Vector3 = player.camera.global_position
-	var ahead: Vector3 = -player.global_basis.z
-	var query := PhysicsRayQueryParameters3D.create(eye, eye + ahead * 1.3)
-	query.exclude = [player.get_rid()]
-	query.collision_mask = 1
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+	return _free_way(player.global_position, -player.global_basis.z, 2.6) > 0.95
 
 ## A held breath of darkness, then its face fills the view.
 func _lunge(t: float, delta: float) -> void:
@@ -933,13 +926,8 @@ func _lunge(t: float, delta: float) -> void:
 		ghost.visible = true
 		# It starts a few steps away in the world, not glued to the view.
 		var ahead: Vector3 = -player.global_basis.z
-		var eye: Vector3 = player.global_position + Vector3(0, 1.2, 0)
-		var probe := PhysicsRayQueryParameters3D.create(eye, eye + ahead * 3.0)
-		probe.exclude = [player.get_rid()]
-		probe.collision_mask = 1
-		var wall := get_world_3d().direct_space_state.intersect_ray(probe)
-		var room: float = eye.distance_to(wall.position) - 0.45 if wall else 2.6
-		ghost.position = player.global_position + ahead * clampf(room, 0.85, 2.6)
+		ghost.position = player.global_position + ahead * maxf(_free_way(player.global_position, ahead, 2.6), 0.8)
+		_ground_ghost()
 		Sounds.play(self, "sting", 2.0, randf_range(0.94, 1.04))
 		player.audio.play_lunge(ghost.global_position + Vector3(0, 1.4, 0), active_ghost)
 		player.jolt = 1.0
@@ -956,8 +944,7 @@ func _lunge(t: float, delta: float) -> void:
 	# left behind when they turn and run.
 	var moved: float = apparitions[active_ghost].advance(delta, gap + 0.6, 1.0, 2.1)
 	if gap > 0.74:
-		ghost.position += toward.normalized() * minf(moved, gap - 0.74)
-		_ground_ghost()
+		_step_ghost(toward.normalized(), minf(moved, gap - 0.74))
 	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * 14.0, 1.0))
 	scare_light.light_energy = 0.9 + sin(t * 83.0) * 0.25
 	apparitions[active_ghost].set_fade(1.0)
@@ -980,21 +967,75 @@ func _move_ghost(delta: float) -> void:
 	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * (3.0 + ghost_run * 5.0), 1.0))
 	if moved <= 0.0 or distance <= 1.15:
 		return
-	var from := ghost.position + Vector3(0, 0.6, 0)
-	var query := PhysicsRayQueryParameters3D.create(from, from + toward.normalized() * (moved + 0.35))
-	query.exclude = [player.get_rid()]
+	_step_ghost(toward.normalized(), moved)
+
+## A body needs room to stand: `foot` is on the floor, the capsule starts at 0.3 m.
+func _body_query(foot: Vector3, radius: float, top := 1.75) -> PhysicsShapeQueryParameters3D:
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = radius
+	capsule.height = top - 0.3
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
 	query.collision_mask = 1
-	if get_world_3d().direct_space_state.intersect_ray(query):
+	query.exclude = [player.get_rid()]
+	query.transform = Transform3D(Basis.IDENTITY, foot + Vector3(0, (top + 0.3) * 0.5, 0))
+	return query
+
+## How far a body can walk from `foot` before something is in the way.
+func _free_way(foot: Vector3, direction: Vector3, reach: float) -> float:
+	var query := _body_query(foot, 0.25)
+	query.motion = direction * reach
+	return get_world_3d().direct_space_state.cast_motion(query)[0] * reach
+
+## Height of the floor under a point, or NAN over a drop.
+func _floor_height(point: Vector3) -> float:
+	var query := PhysicsRayQueryParameters3D.create(point + Vector3(0, 0.9, 0), point - Vector3(0, 0.9, 0), 1, [player.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return hit.position.y if hit else NAN
+
+## A place with solid floor, headroom, elbow room and an open way to the player.
+## Prefers what the player is looking at; Vector3.INF when there is none.
+func find_ghost_spot(distances: Array = [4.0, 3.3, 2.6, 2.0], angles: Array = [0.0, 0.3, -0.3, 0.6, -0.6, 2.6, -2.6, PI, 1.6, -1.6]) -> Vector3:
+	var forward: Vector3 = Vector3(-player.global_basis.z.x, 0, -player.global_basis.z.z).normalized()
+	for angle in angles:
+		var direction: Vector3 = forward.rotated(Vector3.UP, angle)
+		for distance in distances:
+			var foot: Vector3 = player.global_position + direction * distance
+			var height := _floor_height(foot)
+			if is_nan(height) or absf(height - player.global_position.y) > 0.6:
+				continue
+			foot.y = height
+			if not get_world_3d().direct_space_state.intersect_shape(_body_query(foot, 0.45, 2.1), 1).is_empty():
+				continue
+			var way: Vector3 = player.global_position - foot
+			if _free_way(foot, way.normalized(), way.length()) < way.length() - 0.05:
+				continue
+			return foot
+	return Vector3.INF
+
+## One step on real floor, going around small obstacles, never under or through them.
+func _step_ghost(heading: Vector3, length: float) -> void:
+	var lift := Vector3(0, FLOAT_HEIGHT if active_ghost == 5 else 0.0, 0)
+	var foot: Vector3 = ghost.position - lift
+	for turn in [0.0, 0.6, -0.6, 1.2, -1.2]:
+		var direction: Vector3 = heading.rotated(Vector3.UP, turn)
+		if _free_way(foot, direction, length + 0.1) < length:
+			continue
+		var next := foot + direction * length
+		var height := _floor_height(next)
+		if is_nan(height) or absf(height - foot.y) > 0.35:
+			continue
+		next.y = height
+		ghost.position = next + lift
 		return
-	ghost.position += toward.normalized() * moved
-	_ground_ghost()
 
 func _solidify_ghost() -> void:
 	ghost_body.collision_layer = GHOST_LAYER if ghost.visible and active_ghost != 5 else 0
 	ghost_body.global_position = Vector3(ghost.position.x, player.global_position.y if active_ghost == 5 else ghost.position.y, ghost.position.z)
 
 func _ground_ghost() -> void:
-	pass
+	var height := _floor_height(ghost.position)
+	if not is_nan(height): ghost.position.y = height
 
 func _find_target() -> StaticBody3D:
 	var from: Vector3 = player.camera.global_position
@@ -1275,7 +1316,7 @@ func _restore_snapshot(data: Dictionary) -> void:
 	restoring = false
 
 func _begin_blackout(duration: float) -> void:
-	if unconscious or player.climbing or hud.note_panel.visible: return
+	if unconscious or hud.note_panel.visible: return
 	unconscious=true
 	blackout_elapsed=0
 	blackout_duration=clampf(duration,5,10)

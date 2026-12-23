@@ -12,11 +12,6 @@ var last_safe := START
 var region: NavigationRegion3D
 var navigation_map: RID
 var service_links: Array[NavigationLink3D] = []
-var climbing := false
-var climb_path: Array = []
-var climb_yaw := 0.0
-var climb_tread := -1
-var climb_to := Vector3.ZERO
 
 func _ready() -> void:
 	super._ready()
@@ -24,6 +19,7 @@ func _ready() -> void:
 	atmosphere.ambient_light_color = Color(.34,.42,.52)
 	atmosphere.fog_light_color = Color(.03,.045,.055)
 	player.floor_snap_length = .3
+	player.audio.cue_played.connect(_step_on_metal)
 	if not restored_from_save: player.lighter.acquire()
 	if started: _save_progress()
 	if not chapter_finished: hud.menu_title.text = "Chapter 2 • Kolam Ingatan"
@@ -129,11 +125,14 @@ func _build_map() -> void:
 	grate.position.y = -.9
 	barrier.add_child(grate)
 	_sign("SALURAN DITUTUP",Vector3(-18.86,2.05,0),PI/2,19)
-	# Service stairs cross the pool railings; the paths run from one floor to the other.
-	_service_stairs([Vector3(-.5,-1.21,-23.8),Vector3(-.5,-1.21,-24.3),Vector3(-.5,-.08,-25.25),
-		Vector3(-.5,-.08,-25.95),Vector3(-.5,-2.4,-28.45),Vector3(-.5,-2.38,-28.95)])
-	_service_stairs([Vector3(0,-2.4,-35.6),Vector3(0,-2.41,-36.1),Vector3(0,-.02,-38.55),
-		Vector3(0,-.02,-39.3),Vector3(0,-1.13,-40.15),Vector3(0,-1.13,-40.5)])
+	# Service stairs cross the pool railings. They are plain floor: walk up, walk down.
+	_service_stairs([Vector3(-.5,-1.21,-23.65),Vector3(-.5,-.08,-25.25),Vector3(-.5,-.08,-25.95),Vector3(-.5,-2.41,-29.0)])
+	_service_stairs([Vector3(0,-2.41,-35.3),Vector3(0,-.02,-38.5),Vector3(0,-.02,-39.3),Vector3(0,-1.13,-40.85)])
+	# From the western walkway down to the drained pool, next to Ari's drum.
+	_service_stairs([Vector3(-14.8,-1.115,-34.95),Vector3(-14.4,-1.115,-34.95),Vector3(-12.75,-2.38,-34.95)])
+	# Behind the green door the floor has caved in; this climbs to the room with Mira's file.
+	_service_stairs([Vector3(-12.5,-2.34,-37.35),Vector3(-12.5,-.94,-39.35),Vector3(-12.5,-.94,-39.95),Vector3(-12.5,-1.13,-40.4)])
+	_repair_catwalk()
 	# Records follow the authored pool floor. Crates keep papers above the wet ground.
 	_record("record_darma",Vector3(9,-1.20,-25),Props.filing_cabinet(),.70)
 	_record("record_ari",Vector3(-13,-2.40,-34),Props.barrel(),.73)
@@ -291,82 +290,86 @@ func _source_door(id: String, extra: Array, kind: String) -> StaticBody3D:
 	return body
 
 func _service_stairs(path: Array) -> void:
-	var a: Vector3 = path[0]
-	var b: Vector3 = path[path.size()-1]
+	var width := 1.1
+	add_child(Props.stairs(path,width))
+	for i in path.size()-1:
+		_ramp(path[i],path[i+1],width,true)
 	var link := NavigationLink3D.new()
-	link.start_position = a
-	link.end_position = b
+	link.start_position = path[0]
+	link.end_position = path[path.size()-1]
 	link.bidirectional = true
 	link.enabled = false
 	link.set_navigation_map(navigation_map)
 	add_child(link)
 	service_links.append(link)
-	var backwards := path.duplicate()
-	backwards.reverse()
-	for route in [path,backwards]:
-		var from: Vector3 = route[0]
-		var use := _interactable("service_ladder",from+Vector3(0,.9,0),Vector3(.7,.65,.4))
-		use.collision_layer = 4
-		use.set_meta("landing",route[route.size()-1])
-		use.set_meta("route",route)
-		_sign("TANGGA SERVIS",from+Vector3(.62,1.35,0),0,13)
-		Props.bar(self,from+Vector3(.62,0,0),from+Vector3(.62,1.3,0),.018,Props.iron())
-	add_child(Props.stairs(path.slice(1,path.size()-1)))
 
-func _use_ladder(target: StaticBody3D) -> void:
-	if not chapter.drained:
-		hud.show_message("Kuras saluran sebelum menggunakan tangga servis.")
-		return
-	if player.position.distance_to(target.position-Vector3(0,.9,0)) > 2.4: return
-	climbing = true
-	climb_path = [player.position]
-	var route: Array = target.get_meta("route")
-	climb_path.append_array(route.slice(1))
-	climb_to = target.get_meta("landing")+Vector3(0,.05,0)
-	climb_path[climb_path.size()-1] = climb_to
-	climb_yaw = player.rotation.y
-	player.cancel_actions()
-	player.input_enabled = false
-	player.climbing = true
-	player.velocity = Vector3.ZERO
-	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
-	tween.tween_method(_climb_pose,0.0,1.0,1.75)
-	tween.tween_callback(func():
-		climbing = false
-		player.climbing = false
-		player.input_enabled = true
-		player.velocity = Vector3.ZERO
-		last_safe = climb_to)
+## Walkable slab between two points of the walking line. The visible treads are only
+## a look: feet glide over a smooth slope, so nothing can snag.
+func _ramp(a: Vector3, b: Vector3, width: float, rails := false) -> void:
+	var body := StaticBody3D.new()
+	body.set_meta("metal",true)
+	add_child(body)
+	var side := Vector3(b.z-a.z,0,a.x-b.x).normalized()*width*.5
+	var pieces: Array = [[side,-side,-.12,0.0]]
+	if rails:
+		pieces.append([side,side*1.08,-.1,.95])
+		pieces.append([-side,-side*1.08,-.1,.95])
+	for piece in pieces:
+		var corners := PackedVector3Array()
+		for end in [a,b]:
+			for offset in [piece[0],piece[1]]:
+				corners.append(end+offset+Vector3.UP*piece[2])
+				corners.append(end+offset+Vector3.UP*piece[3])
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = corners
+		var shape := CollisionShape3D.new()
+		shape.shape = hull
+		body.add_child(shape)
 
-## Walks the stair path at an even pace, bobbing once per tread.
-func _climb_pose(t: float) -> void:
-	var total := 0.0
-	for i in climb_path.size()-1: total += climb_path[i].distance_to(climb_path[i+1])
-	var walked := t*total
-	for i in climb_path.size()-1:
-		var from: Vector3 = climb_path[i]
-		var to: Vector3 = climb_path[i+1]
-		var length := from.distance_to(to)
-		if walked <= length or i == climb_path.size()-2:
-			var bob := absf(sin(t*total*PI/.3))*.03*sin(t*PI)
-			player.position = from.lerp(to,clampf(walked/maxf(length,.001),0,1))+Vector3.UP*bob
-			var tread := int(t*total/.45)
-			if tread != climb_tread:
-				climb_tread = tread
-				Sounds.play_at(self,player.position,"metal_step",-3.0,randf_range(.92,1.08))
-			var heading := Vector2(to.x-from.x,to.z-from.z)
-			if heading.length() > .05:
-				player.rotation.y = lerp_angle(climb_yaw,atan2(-heading.x,-heading.y),clampf(t*5.0,0,1))
-			return
-		walked -= length
+## The authored catwalk has fallen in the middle. Boards close the gap, and slopes
+## over its end steps let the player walk straight on.
+func _repair_catwalk() -> void:
+	_ramp(Vector3(4.75,-1.21,-23.95),Vector3(4.75,-.42,-25.6),1.2)
+	_ramp(Vector3(4.75,-1.13,-40.5),Vector3(4.75,-.585,-39.28),1.2)
+	_ramp(Vector3(4.75,-.585,-39.28),Vector3(4.75,-.53,-38.75),1.2)
+	# The boards start on top of the deck's raised lip.
+	_boards(Vector3(4.75,-.4,-31.25),Vector3(4.75,-.4,-31.66),1.15)
+	_boards(Vector3(4.75,-.4,-31.66),Vector3(4.75,-1.66,-33.5),1.15)
+	# The fallen plate behind the green door could be slid down but never climbed again.
+	_ramp(Vector3(-15.45,-1.08,-36.6),Vector3(-15.45,-1.9,-37.95),1.3)
+	# The western walkway only lost one short plate.
+	_boards(Vector3(-15.8,-1.27,-26.2),Vector3(-15.8,-1.23,-27.3),1.0)
+	for spot in [Vector3(4.75,1.3,-32.3),Vector3(4.75,1.0,-24.2),Vector3(4.75,1.2,-39.8),Vector3(-15.6,.9,-27.0),Vector3(-13.6,.4,-35.0),Vector3(-12.5,.6,-38.2)]:
+		_light(spot,.42,4.5)
+	_sign("PAPAN DARURAT",Vector3(4.02,.35,-31.0),0,12)
 
-func begin_game() -> void:
-	super.begin_game()
-	if climbing: player.input_enabled = false
+func _boards(a: Vector3, b: Vector3, width: float) -> void:
+	_ramp(a,b,width)
+	var root := Node3D.new()
+	add_child(root)
+	root.position = (a+b)*.5
+	root.basis = Basis.looking_at(b-a)
+	var length := a.distance_to(b)
+	for i in 4:
+		var x := (i-1.5)*width/4.0
+		Props.box(root,Vector3(width/4.0-.018,.045,length+[.12,.02,.2,.07][i]),Vector3(x,-.024,[.03,-.04,.0,.05][i]),Props.wood(Color([.95,.8,1.05,.88][i],[.9,.78,1.0,.84][i],[.85,.75,.95,.8][i])),Vector3(0,[.012,-.01,.006,-.014][i],0))
+	# Cleats across the boards give the feet some grip on the slope.
+	for i in maxi(2,int(length/.42)):
+		var z := lerpf(-length*.5+.2,length*.5-.2,i/float(maxi(2,int(length/.42))-1))
+		Props.box(root,Vector3(width*.94,.022,.045),Vector3(0,.008,z),Props.wood(Color(.6,.52,.45)))
+	for x in [-width*.4,width*.4]:
+		Props.box(root,Vector3(.07,.09,length),Vector3(x,-.09,0),Props.iron())
 
-func _toggle_pause() -> void:
-	super._toggle_pause()
-	if climbing: player.input_enabled = false
+## Steps ring on the stairs and the catwalk.
+func _step_on_metal(clip: String, _side: int, pitch: float, _volume: float) -> void:
+	if not clip.begins_with("step_"): return
+	var foot: Vector3 = player.global_position
+	var metal := absf(foot.x-4.75)<.9 and foot.z<-24.0 and foot.z>-40.5
+	if not metal:
+		var query := PhysicsRayQueryParameters3D.create(foot+Vector3(0,.3,0),foot-Vector3(0,.4,0),1,[player.get_rid()])
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		metal = not hit.is_empty() and hit.collider.has_meta("metal")
+	if metal: Sounds.play(self,"metal_step",-14.0,pitch*randf_range(.9,1.05))
 
 func _make_ghost() -> void:
 	super._make_ghost()
@@ -389,8 +392,8 @@ func _process(delta: float) -> void:
 			for water in water_meshes: water.visible = false
 			for link in service_links: link.enabled = true
 			_save_progress()
-			hud.show_message("Saluran surut. Pintu kolam dan tangga servis sudah bisa digunakan.")
-	if not climbing and player.is_on_floor() and player.position.y > -3.2: last_safe = player.position
+			hud.show_message("Saluran surut. Pintu kolam sudah bisa dibuka.")
+	if player.is_on_floor() and player.position.y > -3.2: last_safe = player.position
 	if player.position.y < -6:
 		player.position = last_safe+Vector3(0,.08,0)
 		player.velocity = Vector3.ZERO
@@ -401,7 +404,6 @@ func _target_description(target: StaticBody3D) -> String:
 		"authored_door": return "Pintu terbuka" if target.get_meta("opened") else "Buka pintu"
 		"pump_door": return "Buka pintu kolam" if chapter.drained else "Periksa pintu kolam"
 		"archive_exit": return "Bawa daftar ke pintu pemeriksaan"
-		"service_ladder": return "Gunakan tangga servis"
 		"wheel": return "Ambil roda katup"
 		"pump_install": return "Pasang roda katup"
 		"valve": return "Putar " + ["pembuangan","sirkulasi","pengaman"][target.get_meta("index")]
@@ -443,15 +445,13 @@ func slam_source_door(door: StaticBody3D) -> void:
 	_save_progress()
 
 func _interact() -> void:
-	if climbing or unconscious: return
+	if unconscious: return
 	if not started or get_tree().paused or hud.note_panel.visible:
 		super._interact()
 		return
 	var target := _find_target()
 	if target == null: return
 	match str(target.get_meta("kind")):
-		"service_ladder":
-			_use_ladder(target)
 		"wheel":
 			chapter.take_wheel()
 			Sounds.play_at(self,target.global_position,"clank",-4.0,1.5)
@@ -493,23 +493,6 @@ func _interact() -> void:
 		_: super._interact()
 
 	_save_progress()
-
-func _start_haunt(variant: int = 0) -> void:
-	super._start_haunt(variant)
-	if ghost_elapsed >= 0:
-		var floor_point := NavigationServer3D.map_get_closest_point(navigation_map,ghost.position)
-		if floor_point.distance_to(ghost.position) < 3:
-			ghost.position = floor_point+Vector3(0,1.25 if variant==5 else 0,0)
-			player.audio.ghost_player.global_position = floor_point+Vector3(0,1.1,0)
-
-## The basement has steps and ledges; keep the body on whatever floor is below.
-func _ground_ghost() -> void:
-	if active_ghost == 5: return
-	var query := PhysicsRayQueryParameters3D.create(ghost.position+Vector3(0,.7,0),ghost.position-Vector3(0,.8,0))
-	query.collision_mask = 1
-	query.exclude = [player.get_rid()]
-	var floor: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
-	if floor: ghost.position.y = floor.position.y
 
 func _next_chapter_scene() -> String:
 	return ""

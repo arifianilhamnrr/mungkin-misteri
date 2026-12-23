@@ -50,7 +50,6 @@ var reach_contact_done := false
 var left_hand_blend := 0.0
 var wick_anchor: Marker3D
 var uses_military := false
-var climbing := false
 ## Camera shock from slams and lunges, 1 = strongest; fades by itself.
 var jolt := 0.0
 

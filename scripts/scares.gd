@@ -126,7 +126,7 @@ func _process(delta: float) -> void:
 	_share_shadows()
 	_animate_figure(delta)
 	_keep_visible(delta)
-	if game.hud.note_panel.visible or game.unconscious or game.player.climbing or game.ghost_elapsed >= 0.0 or game.player.lighter.state == 0:
+	if game.hud.note_panel.visible or game.unconscious or game.ghost_elapsed >= 0.0 or game.player.lighter.state == 0:
 		return
 	if chapter_number == 1:
 		_house()
@@ -164,9 +164,9 @@ func _finish_darkness() -> void:
 	if door != null and rng.randf() < 0.75:
 		_slam(door)
 		_later(1.5, func(): Sounds.play_at(self, _door_position(door), "knock", 3.0))
-	elif _clear_ahead(3.2):
+	elif game.find_ghost_spot([2.7], [0.0]).is_finite():
 		# Something stands in the dark for a heartbeat.
-		figure.position = game.player.global_position - game.player.global_basis.z * 2.7
+		figure.position = game.find_ghost_spot([2.7], [0.0])
 		figure.visible = true
 		figure_time = -2.0
 		Sounds.play(self, "sting", 1.0, 0.86)
@@ -295,13 +295,6 @@ func _basement() -> void:
 		figure.visible = true
 	if _once("whisper", game.chapter.drained and _near(-0.4, -16.0, 4.0)):
 		Sounds.play_at(self, Vector3(-0.4, 0.5, -22.0), "whisper", 7.0)
-
-func _clear_ahead(reach: float) -> bool:
-	var eye: Vector3 = game.player.camera.global_position
-	var query := PhysicsRayQueryParameters3D.create(eye, eye - game.player.global_basis.z * reach)
-	query.exclude = [game.player.get_rid()]
-	query.collision_mask = 1
-	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 func _animate_figure(delta: float) -> void:
 	if figure_time < 0.0:

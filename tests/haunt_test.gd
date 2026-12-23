@@ -43,6 +43,11 @@ func run() -> void:
 		var path="res://assets/runtime/"+id+".scn"
 		expected[path if ResourceLoader.exists(path) else "res://assets/runtime/ghost.scn"]=true
 	check(paths.size()==expected.size(),"Each installed asset is distinct; absent private downloads use the documented fallback")
+	game.player.position=Vector3(0,.05,-.6)
+	game._start_haunt(5)
+	check(game.ghost_elapsed<0 and game.haunt_delay>0,"Nothing comes through a closed door; it waits instead")
+	game.haunt_delay=-1.0
+	game.player.position=Vector3(0,.05,-10)
 	game.player.lighter.state=2
 	game._start_haunt(5)
 	check(game.ghost.get_meta("asset_id")=="doll_head" and game.ghost.visible,"The special apparition is the new doll head")
