@@ -6,6 +6,9 @@ const Lighter = preload("res://scripts/lighter_state.gd")
 const HINGE := Vector3(0.0201, 0.0374, 0.0)
 const WHEEL := Vector3(-0.013, 0.0452, 0.0)
 const CLOSED_ANGLE := 135.0 * PI / 180.0
+## Top of the wick, centred inside the perforated chimney and just below its rim.
+const WICK_TIP := Vector3(-0.001, 0.0505, 0.0)
+const WICK_BASE := 0.0385
 
 var lid: Node3D
 var wheel: Node3D
@@ -27,6 +30,7 @@ func setup(model: Node3D, hand_skeleton: Skeleton3D) -> void:
 			thumb_bones.append(skeleton.find_bone("thumb_0%d_r" % (index + 1)))
 		thumb_pose = Grip.THUMB.rest.duplicate()
 	_polish(model)
+	_add_wick(model)
 	sparks = _make_sparks()
 	sparks.position = WHEEL + Vector3(0.002, 0.002, 0)
 	model.add_child(sparks)
@@ -44,6 +48,30 @@ func _pivot(model: Node3D, part: String, origin: Vector3) -> Node3D:
 		pivot.add_child(mesh)
 		mesh.transform = Transform3D(Basis.IDENTITY, -origin) * placed
 	return pivot
+
+## The imported model has no wick, and its anchor sat on the flint tube under the
+## striker wheel, so the flame burned beside the chimney.
+func _add_wick(model: Node3D) -> void:
+	model.get_node("WickAnchor").position = WICK_TIP
+	var length := WICK_TIP.y - WICK_BASE
+	for part in [[0.0, length - 0.002, Color(0.72, 0.66, 0.52)], [length - 0.002, length, Color(0.05, 0.035, 0.03)]]:
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.0012
+		mesh.bottom_radius = 0.0012
+		mesh.height = part[1] - part[0]
+		mesh.radial_segments = 8
+		mesh.rings = 1
+		var material := StandardMaterial3D.new()
+		material.albedo_color = part[2]
+		material.roughness = 1.0
+		var strand := MeshInstance3D.new()
+		strand.name = "Wick"
+		strand.mesh = mesh
+		strand.material_override = material
+		strand.position = Vector3(WICK_TIP.x, WICK_BASE + (part[0] + part[1]) * 0.5, WICK_TIP.z)
+		strand.layers = 2
+		strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.add_child(strand)
 
 ## A little sheen lets the flame pick out the edges of the black case.
 func _polish(model: Node) -> void:

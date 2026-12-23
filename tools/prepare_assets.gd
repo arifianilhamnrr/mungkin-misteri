@@ -243,6 +243,8 @@ func _annotate_lighter(model: Node3D) -> void:
 	for child in model.get_children():
 		child.position -= grip_origin
 	var wick_bounds: AABB = wick.transform * wick.get_aabb()
+	# "LighterButton" is really the flint tube; scripts/lighter_rig.gd moves the anchor
+	# into the chimney when the game loads.
 	var anchor := Marker3D.new()
 	anchor.name = "WickAnchor"
 	anchor.position = Vector3(wick_bounds.get_center().x, wick_bounds.end.y, wick_bounds.get_center().z)
