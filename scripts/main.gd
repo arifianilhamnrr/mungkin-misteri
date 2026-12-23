@@ -49,7 +49,11 @@ var small_device := OS.has_feature("mobile") or OS.has_feature("web")
 var swing_doors: Array = []
 var lunge_at := -1.0
 var lunge_started := false
+var ghost_run := 0.0
 var scare_light: OmniLight3D
+## Apparitions are solid: nobody walks through them.
+var ghost_body: StaticBody3D
+const GHOST_LAYER := 8
 const Flame = preload("res://scripts/flame.gd")
 var player
 var hud
@@ -474,6 +478,9 @@ func _table(position: Vector3, size: Vector3) -> void:
 func _interactable(kind: String, position: Vector3, size: Vector3) -> StaticBody3D:
 	var body := _collider_box(position, size)
 	body.set_meta("kind", kind)
+	# Levers, books and candles can be aimed at but never snag someone walking past.
+	if kind not in ["door", "power_gate", "unsafe_route"]:
+		body.collision_layer = 4
 	return body
 
 func _make_candle(position: Vector3) -> void:
@@ -496,6 +503,7 @@ func _make_candle(position: Vector3) -> void:
 	light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	light.shadow_bias = 0.025
 	light.shadow_normal_bias = 0.10
+	light.shadow_opacity = 0.8
 	light.visible = false
 	candle.add_child(light)
 	var fire := Flame.create(0.085, 0.034, position.x * 7.0 + position.z)
@@ -525,6 +533,8 @@ func _make_swing_door(centre: Vector3) -> StaticBody3D:
 	body.add_child(collision)
 	var leaf := _visual_exact("door", Vector3(1.04, 2.18, 0.07))
 	leaf.position.x = 0.52
+	# The model carries its handle on the -X edge, which is where the hinges are.
+	leaf.rotation.y = PI
 	body.add_child(leaf)
 	body.set_meta("kind", "swing_door")
 	body.set_meta("hinge_node", hinge)
@@ -792,6 +802,18 @@ func _make_ghost() -> void:
 		model.visible = false
 		ghost_variants.append(model)
 	ghost = ghost_variants[0]
+	ghost_body = StaticBody3D.new()
+	ghost_body.collision_layer = 0
+	ghost_body.collision_mask = 0
+	var trunk := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.28
+	capsule.height = 1.7
+	trunk.shape = capsule
+	trunk.position.y = 0.85
+	ghost_body.add_child(trunk)
+	add_child(ghost_body)
+	player.collision_mask |= GHOST_LAYER
 	haunt_events = [
 		{"at": Vector3(-12, 0, -11), "variant": 0, "done": false},
 		{"at": Vector3(-12, 0, -20), "variant": 2, "done": false},
@@ -815,7 +837,7 @@ func _start_haunt(variant: int = 0) -> void:
 	active_ghost = variant
 	# Sometimes it does not fade away at the end.
 	lunge_started = false
-	lunge_at = haunt_duration - 1.2 if variant in [0, 1, 3, 4] and director.rng.randf() < 0.6 else -1.0
+	lunge_at = haunt_duration - 1.6 if variant in [0, 1, 3, 4] and director.rng.randf() < 0.6 else -1.0
 	ghost = ghost_variants[variant]
 	ghost.visible = true
 	# Place in a clear line of sight, rather than through walls after a corner.
@@ -829,6 +851,7 @@ func _start_haunt(variant: int = 0) -> void:
 	ghost.position.y = player.position.y+(1.25 if variant==5 else 0)
 	ghost.rotation.y = player.rotation.y
 	apparitions[variant].reset()
+	ghost_run = 0.0
 	player.lighter.set_haunted(true)
 	if player.lighter.is_lit():
 		player.lighter.extinguish("presence")
@@ -865,17 +888,20 @@ func _advance_ghost(delta: float) -> void:
 	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((haunt_duration - ghost_elapsed) / 1.2, 0.0, 1.0)
 	if lunge_at > 0.0 and ghost_elapsed >= lunge_at and ghost_elapsed < haunt_duration:
 		if lunge_started or _can_lunge():
-			_lunge(ghost_elapsed - lunge_at)
+			_lunge(ghost_elapsed - lunge_at, delta)
+			_solidify_ghost()
 			return
 		lunge_at = -1.0
 	apparitions[active_ghost].set_fade(alpha)
 	_move_ghost(delta)
+	_solidify_ghost()
 	player.audio.haunt_voice(delta, ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0), active_ghost)
 	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
 		_end_lunge()
 		ghost_elapsed = -1.0
 		ghost.visible = false
+		_solidify_ghost()
 		player.audio.finish_ghost()
 		haunt_cooldown = director.cooldown()
 		player.lighter.set_haunted(false)
@@ -891,7 +917,7 @@ func _can_lunge() -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 ## A held breath of darkness, then its face fills the view.
-func _lunge(t: float) -> void:
+func _lunge(t: float, delta: float) -> void:
 	if not lunge_started:
 		lunge_started = true
 		ghost.visible = false
@@ -899,31 +925,43 @@ func _lunge(t: float) -> void:
 		player.audio.finish_ghost()
 	if t < 0.32:
 		return
-	if t > 0.98:
+	if t > 1.45:
 		ghost.visible = false
 		_end_lunge()
 		return
 	if not ghost.visible:
 		ghost.visible = true
+		# It starts a few steps away in the world, not glued to the view.
+		var ahead: Vector3 = -player.global_basis.z
+		var eye: Vector3 = player.global_position + Vector3(0, 1.2, 0)
+		var probe := PhysicsRayQueryParameters3D.create(eye, eye + ahead * 3.0)
+		probe.exclude = [player.get_rid()]
+		probe.collision_mask = 1
+		var wall := get_world_3d().direct_space_state.intersect_ray(probe)
+		var room: float = eye.distance_to(wall.position) - 0.45 if wall else 2.6
+		ghost.position = player.global_position + ahead * clampf(room, 0.85, 2.6)
 		Sounds.play(self, "sting", 6.0, randf_range(0.94, 1.04))
-		Sounds.play_at(self, player.camera.global_position - player.global_basis.z * 0.7, "voice_ghost", 4.0, randf_range(0.8, 1.2))
+		player.audio.play_lunge(ghost.global_position + Vector3(0, 1.4, 0), active_ghost)
 		player.jolt = 1.0
 		haptics.play("lunge")
 		if scare_light == null:
 			scare_light = OmniLight3D.new()
 			scare_light.light_color = Color(0.75, 0.85, 1.0)
-			scare_light.omni_range = 2.4
+			scare_light.omni_range = 3.4
 			player.camera.add_child(scare_light)
 			scare_light.position = Vector3(0.1, 0.25, -0.15)
-	var rush := smoothstep(0.32, 0.45, t)
-	var ahead: Vector3 = -player.global_basis.z
-	var shiver := Vector3(sin(t * 97.0), sin(t * 71.0) * 0.6, 0) * 0.014
-	ghost.position = player.global_position + ahead * lerpf(1.25, 0.72, rush) + player.global_basis * shiver
-	ghost.rotation.y = player.rotation.y
+	var toward: Vector3 = (player.global_position - ghost.position) * Vector3(1, 0, 1)
+	var gap := toward.length()
+	# A real sprint: it closes in fast, keeps up if the player backs away, and is
+	# left behind when they turn and run.
+	var moved: float = apparitions[active_ghost].advance(delta, gap + 0.6, 1.0, 2.1)
+	if gap > 0.74:
+		ghost.position += toward.normalized() * minf(moved, gap - 0.74)
+		_ground_ghost()
+	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * 14.0, 1.0))
 	scare_light.light_energy = 0.9 + sin(t * 83.0) * 0.25
-	apparitions[active_ghost].advance(0.05, 0.0)
 	apparitions[active_ghost].set_fade(1.0)
-	player.camera.fov = lerpf(72.0, 62.0, rush)
+	player.camera.fov = lerpf(72.0, 63.0, clampf(1.6 - gap, 0.0, 1.0))
 
 func _end_lunge() -> void:
 	if scare_light != null: scare_light.light_energy = 0.0
@@ -933,10 +971,13 @@ func _end_lunge() -> void:
 func _move_ghost(delta: float) -> void:
 	var toward: Vector3 = (player.global_position - ghost.position) * Vector3(1, 0, 1)
 	var distance := toward.length()
-	var moved: float = apparitions[active_ghost].advance(delta, distance)
+	# Walk while the player is close; break into a run when they try to get away.
+	var fleeing: bool = distance > 2.6 and ghost_elapsed > 1.0
+	ghost_run = move_toward(ghost_run, 1.0 if fleeing else 0.0, delta * 1.4)
+	var moved: float = apparitions[active_ghost].advance(delta, distance, ghost_run)
 	if distance < 0.05:
 		return
-	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * 3.0, 1.0))
+	ghost.rotation.y = lerp_angle(ghost.rotation.y, atan2(toward.x, toward.z), minf(delta * (3.0 + ghost_run * 5.0), 1.0))
 	if moved <= 0.0 or distance <= 1.15:
 		return
 	var from := ghost.position + Vector3(0, 0.6, 0)
@@ -948,13 +989,17 @@ func _move_ghost(delta: float) -> void:
 	ghost.position += toward.normalized() * moved
 	_ground_ghost()
 
+func _solidify_ghost() -> void:
+	ghost_body.collision_layer = GHOST_LAYER if ghost.visible and active_ghost != 5 else 0
+	ghost_body.global_position = Vector3(ghost.position.x, player.global_position.y if active_ghost == 5 else ghost.position.y, ghost.position.z)
+
 func _ground_ghost() -> void:
 	pass
 
 func _find_target() -> StaticBody3D:
 	var from: Vector3 = player.camera.global_position
 	var query := PhysicsRayQueryParameters3D.create(from, from - player.camera.global_basis.z * 2.4)
-	query.exclude = [player.get_rid()]
+	query.exclude = [player.get_rid(), ghost_body.get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit and hit.collider is StaticBody3D and hit.collider.has_meta("kind"):
 		return hit.collider

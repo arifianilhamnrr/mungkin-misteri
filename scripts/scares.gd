@@ -78,7 +78,17 @@ func _make_motes() -> CPUParticles3D:
 	var material := StandardMaterial3D.new()
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	material.billboard_keep_scale = true
-	material.albedo_color = Color(0.75, 0.68, 0.55, 0.55)
+	material.albedo_color = Color(0.75, 0.68, 0.55, 0.5)
+	var soft := GradientTexture2D.new()
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color.WHITE)
+	soft.gradient.set_color(1, Color(1, 1, 1, 0))
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	soft.width = 16
+	soft.height = 16
+	material.albedo_texture = soft
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dot.material = material
 	particles.mesh = dot
@@ -378,3 +388,4 @@ func _share_shadows() -> void:
 			light.shadow_enabled = wanted
 			light.shadow_bias = 0.03
 			light.shadow_normal_bias = 1.0
+			light.shadow_opacity = 0.8

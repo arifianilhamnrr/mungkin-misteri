@@ -141,7 +141,7 @@ func _run() -> void:
 	await physics_frame
 	await physics_frame
 	game._start_haunt(0)
-	game.lunge_at = game.haunt_duration - 1.2
+	game.lunge_at = game.haunt_duration - 1.6
 	game._advance_ghost(game.lunge_at)
 	game._advance_ghost(0.05)
 	check(not game.ghost.visible, "The lunge starts with a beat of darkness")

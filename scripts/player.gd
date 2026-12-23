@@ -62,6 +62,8 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = 0.86
 	add_child(shape)
+	# Slide off corners and door posts even when walking almost straight into them.
+	wall_min_slide_angle = 0.0
 	camera = Camera3D.new()
 	camera.name = "FirstPersonCamera"
 	camera.position.y = 1.61
@@ -153,6 +155,8 @@ func _build_viewmodel() -> void:
 	flame_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	flame_light.shadow_bias = 0.025
 	flame_light.shadow_normal_bias = 0.08
+	# Skin and walls bounce some light back, so shadows are deep but not ink.
+	flame_light.shadow_opacity = 0.8
 	camera.add_child(flame_light)
 	hand_fill = OmniLight3D.new()
 	hand_fill.light_cull_mask = 2

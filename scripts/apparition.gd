@@ -4,8 +4,9 @@
 extends RefCounted
 
 const RIGS := "res://assets/rigs/"
-## Ground speed in metres per second.
+## Ground speed in metres per second, walking and running.
 const SPEED := {"ghost": 0.62, "zombie": 0.45, "resident_body": 0.3, "creeping_flesh": 0.55, "flyboy": 0.42, "doll_head": 0.28}
+const RUN := {"ghost": 2.7, "zombie": 1.9, "resident_body": 0.75, "creeping_flesh": 2.9, "flyboy": 2.1, "doll_head": 1.5}
 
 const SHADER := """
 shader_type spatial;
@@ -63,6 +64,8 @@ var rest_global: Array[Transform3D] = []
 var time := 0.0
 var phase := 0.0
 var walking := 1.0
+## 0 = walking gait, 1 = full run.
+var running := 0.0
 var twitch := 0.0
 var twitch_side := 1.0
 var next_twitch := 0.8
@@ -244,8 +247,9 @@ func _joint(name: String) -> Vector3:
 # --- motion -------------------------------------------------------------------
 
 ## Returns the distance in metres the body should move toward the player.
-func advance(delta: float, distance: float) -> float:
+func advance(delta: float, distance: float, run := 0.0, boost := 1.0) -> float:
 	time += delta
+	running = clampf(run, 0.0, 1.0)
 	walking = move_toward(walking, 1.0 if distance > 1.25 else 0.0, delta * 2.5)
 	twitch = move_toward(twitch, 0.0, delta * 5.0)
 	next_twitch -= delta
@@ -253,7 +257,7 @@ func advance(delta: float, distance: float) -> float:
 		next_twitch = rng.randf_range(0.5, 1.8)
 		twitch = 1.0
 		twitch_side = -twitch_side
-	var speed: float = SPEED.get(id, 0.4)
+	var speed: float = lerpf(SPEED.get(id, 0.4), RUN.get(id, 1.5), running) * boost
 	if id == "doll_head":
 		_float_head()
 		return speed * delta * walking
@@ -275,7 +279,7 @@ func _float_head() -> void:
 		sin(time * 2.3) * 0.07 + twitch * twitch_side * 0.55)
 
 func _crawl(delta: float, speed: float) -> float:
-	phase += delta * 4.2
+	phase += delta * lerpf(4.2, 8.0, running)
 	for material in materials:
 		material.set_shader_parameter("crawl", fposmod(phase, TAU))
 	# It only gains ground while hauling itself forward.
@@ -298,13 +302,14 @@ func _travel(delta: float, speed: float, reach: float, planted: float) -> float:
 
 func _stride(delta: float, speed: float) -> float:
 	var leg := _joint("LeftUpLeg").distance_to(_joint("LeftLeg")) + _joint("LeftLeg").distance_to(_joint("LeftFoot"))
-	var reach := leg * 0.23
-	var planted := 0.62
+	# Running lengthens the stride instead of just whirling the legs.
+	var reach := leg * lerpf(0.23, 0.46, running)
+	var planted := lerpf(0.62, 0.42, running)
 	var moved := _travel(delta, speed, reach, planted)
 	var sway := sin(phase * TAU)
-	var lean: float = {"ghost": 0.42, "zombie": 0.3, "flyboy": 0.14}.get(id, 0.25)
+	var lean: float = {"ghost": 0.42, "zombie": 0.3, "flyboy": 0.14}.get(id, 0.25) + running * 0.22
 	var pose := {}
-	pose["Hips"] = {"shift": Vector3(sway * leg * 0.035, -leg * 0.075 + absf(cos(phase * TAU)) * leg * 0.03, 0),
+	pose["Hips"] = {"shift": Vector3(sway * leg * 0.035, -leg * lerpf(0.075, 0.14, running) + absf(cos(phase * TAU)) * leg * lerpf(0.03, 0.07, running), 0),
 		"turn": Basis(Vector3.UP, sway * 0.09) * Basis(Vector3.BACK, sway * 0.05)}
 	for name in ["Spine", "Spine1", "Spine2"]:
 		pose[name] = {"turn": Basis(Vector3.RIGHT, lean / 3.0) * Basis(Vector3.UP, -sway * 0.06) * Basis(Vector3.BACK, sin(time * 1.7) * 0.02)}
@@ -335,7 +340,7 @@ func _stride(delta: float, speed: float) -> float:
 		pose[prefix + "Arm"] = {"aim": upper}
 		pose[prefix + "ForeArm"] = {"aim": lower}
 		var foot: Vector3 = _joint(prefix + "Foot")
-		var step := _step(side[2], reach, leg * (0.1 if not (id == "zombie" and x < 0) else 0.045), planted)
+		var step := _step(side[2], reach, leg * (0.1 if not (id == "zombie" and x < 0) else 0.045) * (1.0 + running * 1.6), planted)
 		pose[prefix + "UpLeg"] = {"ik": foot + step, "lower": prefix + "Leg", "end": prefix + "Foot", "pole": Vector3(x * 0.08, 0, 1)}
 		pose[prefix + "Foot"] = {"keep": Basis(Vector3.RIGHT, step.y / maxf(leg * 0.1, 0.001) * 0.35)}
 	_apply(pose)
@@ -344,8 +349,8 @@ func _stride(delta: float, speed: float) -> float:
 ## Low on all fours, moving diagonal limbs together.
 func _prowl(delta: float, speed: float) -> float:
 	var leg := _joint("LeftUpLeg").distance_to(_joint("LeftLeg")) + _joint("LeftLeg").distance_to(_joint("LeftFoot"))
-	var reach := leg * 0.2
-	var planted := 0.62
+	var reach := leg * lerpf(0.2, 0.36, running)
+	var planted := lerpf(0.62, 0.45, running)
 	var moved := _travel(delta, speed, reach, planted)
 	var sway := sin(phase * TAU)
 	var snap := twitch * twitch * twitch_side

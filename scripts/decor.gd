@@ -92,7 +92,7 @@ static func _rooms(game, refs: Dictionary) -> void:
 	place(game, Props.bed(), Vector3(-7.55, 0, -10.9), 0.0, Vector3(0.9, 0.6, 1.9))
 	place(game, Props.shelf(8), Vector3(-10.0, 0, -12.72), 0.0, Vector3(1.0, 1.6, 0.3))
 	place(game, Props.suitcase(), Vector3(-7.6, 0, -12.45), -0.5)
-	refs["chair"] = place(game, Props.chair(), Vector3(-8.35, 0, -10.2), 2.6)
+	refs["chair"] = place(game, Props.chair(), Vector3(-8.62, 0, -9.62), PI - 0.45)
 	# Office with the chest.
 	place(game, Props.wardrobe(), Vector3(-4.66, 0, -16.2), PI / 2, Vector3(0.96, 2.0, 0.46))
 	place(game, Props.shelf(21), Vector3(-3.6, 0, -15.3), PI, Vector3(1.0, 1.6, 0.3))

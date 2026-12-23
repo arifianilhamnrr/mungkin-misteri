@@ -130,6 +130,11 @@ func _speak(world_position: Vector3, variant: int, volume: float) -> void:
 		voice_player.play()
 	moan_wait = rng.randf_range(3.2, 4.6)
 
+## The cry of something breaking into a sprint.
+func play_lunge(world_position: Vector3, variant: int) -> void:
+	_speak(world_position, variant, 3.0)
+	moan_wait = 9.0
+
 ## While it is near, it keeps breathing, clicking or giggling in its own voice.
 func haunt_voice(delta: float, world_position: Vector3, variant: int) -> void:
 	voice_player.global_position = world_position

@@ -160,7 +160,8 @@ func _wheel() -> Node3D:
 
 ## Riveted control cabinet with gauges and the pipes that feed the pool.
 func _pump_console() -> void:
-	_collider_box(Vector3(3.0,1.15,24.9),Vector3(.35,.9,3.1))
+	# Solid from floor to top and back to the wall, so nobody can wedge in behind it.
+	_collider_box(Vector3(3.26,1.0,24.95),Vector3(.88,2.0,3.3))
 	var root := Node3D.new()
 	add_child(root)
 	Props.box(root,Vector3(.35,.9,3.1),Vector3(3.0,1.15,24.9),Props.iron(Color(.72,.86,.8)))
