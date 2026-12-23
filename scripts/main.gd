@@ -6,6 +6,11 @@ const InputProfile = preload("res://scripts/input_profile.gd")
 const Haptics = preload("res://scripts/haptics.gd")
 const Music = preload("res://scripts/music.gd")
 const Director = preload("res://scripts/encounter_director.gd")
+const Props = preload("res://scripts/props.gd")
+const Decor = preload("res://scripts/decor.gd")
+const Scares = preload("res://scripts/scares.gd")
+var scares
+var decor_refs: Dictionary = {}
 const SaveGame = preload("res://scripts/save_game.gd")
 var save_store = SaveGame.new()
 # CLI regression/capture scripts must never replace the player's real save.
@@ -97,6 +102,12 @@ func _ready() -> void:
 	music = Music.new()
 	add_child(music)
 	_make_ghost()
+	scares = Scares.new()
+	scares.game = self
+	scares.chapter_number = _chapter_number()
+	scares.lamps = decor_refs.get("lamps", [])
+	scares.chair = decor_refs.get("chair")
+	add_child(scares)
 	hud.start_requested.connect(_start_requested)
 	hud.new_game_confirmed.connect(begin_game)
 	hud.continue_requested.connect(_continue_game)
@@ -199,8 +210,12 @@ func _setup_environment() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.001, 0.002, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.13, 0.18, 0.26)
-	env.ambient_light_energy = 0.10
+	env.ambient_light_color = Color(0.20, 0.25, 0.38)
+	env.ambient_light_energy = 0.42
+	# Thin blue haze: distant shapes stay readable silhouettes instead of black.
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.028, 0.036, 0.062)
+	env.fog_density = 0.05
 	atmosphere = env
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	world.environment = env
@@ -276,47 +291,49 @@ func _build_map() -> void:
 	_make_book("witness_2", Vector3(8.7, 0.91, -33))
 	_table(Vector3(-12, 0, -20), Vector3(1.1, 0.8, 0.55))
 	fuse_pickup = _interactable("fuse", Vector3(-12, 1.0, -20), Vector3(0.35, 0.25, 0.3))
-	var fuse_mesh := MeshInstance3D.new()
-	var fuse_shape := CylinderMesh.new()
-	fuse_shape.top_radius = 0.025
-	fuse_shape.bottom_radius = 0.025
-	fuse_shape.height = 0.15
-	fuse_mesh.mesh = fuse_shape
-	fuse_mesh.material_override = furniture_material
-	fuse_mesh.rotation.z = PI / 2
-	fuse_pickup.add_child(fuse_mesh)
+	var fuse_model := Props.fuse()
+	fuse_model.position.y = -0.165
+	fuse_pickup.add_child(fuse_model)
 	var box := _interactable("fusebox", Vector3(-0.85, 1.2, -2.7), Vector3(0.18, 0.65, 0.5))
-	var box_visual := _visual_exact("cabinet", Vector3(0.18, 0.65, 0.5))
-	box_visual.position.y = -0.325
+	var box_visual := Props.fuse_panel()
+	box_visual.position.x = -0.07
+	box_visual.rotation.y = PI / 2
 	box.add_child(box_visual)
-	_sign("PANEL LAMPU • SEKRING GUDANG BARAT", Vector3(-0.72, 1.75, -2.7), PI / 2, 14)
+	_sign("PANEL LAMPU\nSEKRING: GUDANG BARAT", Vector3(-0.87, 1.98, -2.7), PI / 2, 18)
 	# Power latch blocks the eastern ring until the player returns to the entrance.
 	power_gate = _interactable("power_gate", Vector3(1.0, 1.2, -16), Vector3(0.15, 2.4, 2.0))
-	var gate := _visual_exact("door", Vector3(2, 2.4, 0.15))
+	var gate := Props.iron_gate(2.0, 2.4)
 	gate.rotation.y = PI / 2
 	gate.position.y = -1.2
 	power_gate.add_child(gate)
 	north_gate = _interactable("power_gate", Vector3(0, 1.2, -23), Vector3(2, 2.4, 0.15))
-	var north_visual := _visual_exact("door", Vector3(2, 2.4, 0.15))
+	var north_visual := Props.iron_gate(2.0, 2.4)
 	north_visual.position.y = -1.2
 	north_gate.add_child(north_visual)
-	_sign("ARSIP TIMUR • KUNCI LISTRIK", Vector3(0.85, 2.6, -16), -PI / 2, 17)
+	_sign("ARSIP TIMUR • KUNCI LISTRIK", Vector3(0.9, 2.66, -16), -PI / 2, 17)
 	# Three physical dials: each testimony supplies one digit and its position.
 	archive_chest = _interactable("chest", Vector3(-3, 0.9, -18), Vector3(0.60, 0.18, 0.50))
-	var chest := _visual_width("crate", 0.65)
-	chest.position.y = -0.1
+	var chest := Props.trunk(Vector3(0.66, 0.34, 0.42))
+	chest.position.y = -0.09
 	archive_chest.add_child(chest)
 	for i in 3:
 		var dial := _interactable("dial", Vector3(-3.22 + i * 0.22, 1.05, -17.7), Vector3(0.19, 0.17, 0.12))
 		dial.set_meta("index", i)
+		var drum := Node3D.new()
+		Props.tube(drum, 0.078, 0.15, Vector3(0, 0, -0.05), Props.brass(), Vector3(0, 0, PI / 2))
+		for side in [-0.085, 0.085]:
+			Props.tube(drum, 0.084, 0.018, Vector3(side, 0, -0.05), Props.iron(), Vector3(0, 0, PI / 2))
+		dial.add_child(drum)
 		var label := Label3D.new()
 		label.name = "Digit"
 		label.text = "0"
 		label.font_size = 48
 		label.pixel_size = 0.002
-		label.no_depth_test = false
+		label.position.z = 0.032
+		label.modulate = Color(0.1, 0.06, 0.02)
+		label.outline_size = 0
 		dial.add_child(label)
-	_sign("PETI KUNCI • URUTAN KESAKSIAN", Vector3(-3, 1.6, -18.3), 0, 17)
+	_sign("PETI KUNCI • URUTAN KESAKSIAN", Vector3(-3, 1.6, -18.88), 0, 17)
 	for location in [Vector3(-12, 0, -8), Vector3(12, 0, -22), Vector3(0, 0, -30)]:
 		var light := OmniLight3D.new()
 		light.position = location + Vector3(0, 2.6, 0)
@@ -326,32 +343,45 @@ func _build_map() -> void:
 		light.visible = false
 		add_child(light)
 		emergency_lights.append(light)
-	_sign("GUDANG BARAT ←", Vector3(0, 2.3, -5), 0)
-	_sign("RUANG SAKSI", Vector3(-12, 2.3, -10.8), PI / 2)
-	_sign("ARSIP TIMUR →", Vector3(0, 2.3, -15), 0)
-	_sign("RUANG PENJAGA", Vector3(12, 2.3, -32.8), -PI / 2)
+	_sign("← GUDANG BARAT", Vector3(0, 2.5, -5), 0, 24, true)
+	_sign("RUANG SAKSI", Vector3(-11.12, 2.3, -10), -PI / 2)
+	_sign("ARSIP TIMUR →", Vector3(0, 2.5, -15), 0, 24, true)
+	_sign("RUANG PENJAGA", Vector3(12.88, 2.3, -32.8), -PI / 2)
 	# Furniture occupies alcove edges, never the two meter circulation route.
 	for location in [Vector3(-9, 0, -11.7), Vector3(9, 0, -21.7), Vector3(9, 0, -34.7)]:
 		var cabinet := _visual_exact("cabinet", Vector3(1.05, 0.9, 0.40))
 		cabinet.position = location
 		add_child(cabinet)
 		_collider_box(location + Vector3(0, 0.45, 0), Vector3(1.05, 0.9, 0.40))
+	decor_refs = Decor.build(self)
 
 func _make_book(id: String, location: Vector3) -> void:
 	var book := _interactable("book", location, Vector3(0.55, 0.22, 0.45))
 	book.set_meta("note_id", id)
-	var visual := _visual_width("book_open", 0.5)
+	var visual: Node3D
+	match id:
+		"witness_0": visual = Props.envelope()
+		"witness_1": visual = Props.diary()
+		"witness_2": visual = _visual_width("book_closed", 0.34)
+		"maintenance": visual = Props.clipboard()
+		_: visual = _visual_width("book_open", 0.5)
 	visual.position.y = -0.11
 	book.add_child(visual)
 
-func _sign(text: String, location: Vector3, yaw: float = 0.0, font: int = 24) -> void:
-	var sign := Label3D.new()
-	sign.text = text
+## Wooden boards; hanging ones get two chains up to the ceiling and a back face.
+func _sign(text: String, location: Vector3, yaw: float = 0.0, font: int = 24, hanging := false) -> void:
+	var sign := Node3D.new()
 	sign.position = location
 	sign.rotation.y = yaw
-	sign.font_size = font
-	sign.pixel_size = 0.003
-	sign.modulate = Color(0.58, 0.55, 0.44)
+	var front := Props.signboard(text, font)
+	sign.add_child(front)
+	if hanging:
+		var back := Props.signboard(text, font)
+		back.rotation.y = PI
+		back.position.z = -0.032
+		sign.add_child(back)
+		for x in [-0.22, 0.22]:
+			Props.bar(sign, Vector3(x, 0.07, -0.016), Vector3(x, 3.0 - location.y, -0.016), 0.005, Props.iron())
 	add_child(sign)
 
 func _source_material(id: String) -> Material:
@@ -414,11 +444,14 @@ func _collider_box(position: Vector3, size: Vector3) -> StaticBody3D:
 	return body
 
 func _table(position: Vector3, size: Vector3) -> void:
-	_box(position + Vector3(0, size.y, 0), Vector3(size.x, 0.08, size.z), furniture_material)
+	var model := Props.table(size.x, size.y, size.z)
+	model.position = position
+	add_child(model)
+	_collider_box(position + Vector3(0, size.y, 0), Vector3(size.x, 0.08, size.z))
 	for x in [-1, 1]:
 		for z in [-1, 1]:
-			_box(position + Vector3(x * size.x * 0.40, size.y * 0.5, z * size.z * 0.35),
-				Vector3(0.065, size.y, 0.065), furniture_material)
+			_collider_box(position + Vector3(x * size.x * 0.40, size.y * 0.5, z * size.z * 0.35),
+				Vector3(0.065, size.y, 0.065))
 
 func _interactable(kind: String, position: Vector3, size: Vector3) -> StaticBody3D:
 	var body := _collider_box(position, size)
@@ -461,13 +494,7 @@ func _make_exit(position: Vector3) -> void:
 	var visual := _visual_exact("door", Vector3(1.32, 2.3, 0.15))
 	visual.position.y = -1.15
 	door.add_child(visual)
-	var sign := Label3D.new()
-	sign.text = "ARSIP BAWAH"
-	sign.position = position + Vector3(0, 2.55, 0.13)
-	sign.font_size = 28
-	sign.pixel_size = 0.003
-	sign.modulate = Color(0.10, 0.13, 0.10)
-	add_child(sign)
+	_sign("ARSIP BAWAH", position + Vector3(0, 2.55, 0.12), 0.0, 28)
 
 func begin_game() -> void:
 	if chapter_finished:
@@ -543,7 +570,7 @@ func _process(delta: float) -> void:
 	player.touch_move = hud.touch.move_vector if hud.touch_enabled else Vector2.ZERO
 	player.touch_look += hud.touch.look_delta
 	hud.touch.look_delta = Vector2.ZERO
-	var ambient_target := 0.025 if first_candle_lit else (0.055 if player.lighter.state != 0 else 0.10)
+	var ambient_target := 0.30 if first_candle_lit else (0.36 if player.lighter.state != 0 else 0.42)
 	atmosphere.ambient_light_energy = move_toward(atmosphere.ambient_light_energy, ambient_target, delta * 0.018)
 	chapter_time += delta
 	music.haunting = ghost_elapsed >= 0.0
@@ -888,6 +915,9 @@ func _set_candle(candle: StaticBody3D, lit: bool) -> void:
 	hud.show_message("Lilin menyala." if lit else "Lilin dipadamkan.")
 
 	_save_progress()
+
+func _chapter_number() -> int:
+	return 1
 
 func _default_spawn() -> Vector3:
 	return Vector3(0,.05,.65)

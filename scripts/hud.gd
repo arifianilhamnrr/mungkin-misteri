@@ -8,6 +8,7 @@ signal start_requested
 signal interact_requested
 signal lighter_hold_changed(pressed: bool)
 signal pause_requested
+const Sounds = preload("res://scripts/sounds.gd")
 const UISkin = preload("res://scripts/ui_skin.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
 var blackout: ColorRect
@@ -243,33 +244,39 @@ func configure_save_menu(available: bool, chapter_number: int, playing: bool, fi
 		start_button.text="MAIN BARU"
 	if menu.visible and continue_button.visible: continue_button.grab_focus()
 
+const INK := Color(0.11, 0.075, 0.05)
+
+## Documents read as paper: each kind has its own sheet, and testimonies lean like handwriting.
 func _build_note(canvas: Control) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.visible = false
+	canvas.add_child(dim)
 	note_panel = PanelContainer.new()
-	note_panel.anchor_left = 0.12
-	note_panel.anchor_right = 0.88
-	note_panel.anchor_top = 0.10
-	note_panel.anchor_bottom = 0.90
-	var style := UISkin.panel_style()
-	note_panel.add_theme_stylebox_override("panel", style)
+	note_panel.anchor_left = 0.19
+	note_panel.anchor_right = 0.81
+	note_panel.anchor_top = 0.04
+	note_panel.anchor_bottom = 0.96
 	canvas.add_child(note_panel)
-	var paper_shade:=ColorRect.new()
-	paper_shade.color=Color(.014,.012,.012,.96)
-	paper_shade.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	paper_shade.show_behind_parent=true
-	note_panel.add_child(paper_shade)
-	note_panel.visibility_changed.connect(_refresh_profile)
+	note_panel.visibility_changed.connect(func():
+		dim.visible = note_panel.visible
+		_refresh_profile())
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 18)
+	stack.add_theme_constant_override("separation", 14)
 	note_panel.add_child(stack)
-	note_title = _label("CATATAN PENGELOLA", 23, Color(0.88, 0.78, 0.61))
+	note_title = _label("CATATAN PENGELOLA", 25, Color(0.3, 0.07, 0.04))
 	note_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	stack.add_child(note_title)
 	note_title.add_theme_font_override("font",UISkin.heading_font())
-	stack.add_child(UISkin.divider())
-	var body := _label("Mereka datang dengan keyakinan yang berbeda. Ketika api membesar, mereka saling membangunkan dan membuka kamar satu per satu.\n\nSeseorang telah menghapus nama orang yang terakhir kembali ke dalam bangunan.", 20, Color(0.85, 0.80, 0.69))
+	stack.add_child(note_title)
+	var rule := ColorRect.new()
+	rule.color = Color(0.3, 0.07, 0.04, 0.55)
+	rule.custom_minimum_size.y = 2
+	stack.add_child(rule)
+	var body := _label("", 21, INK)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.add_theme_font_override("font",UISkin.reading_font())
 	body.add_theme_constant_override("line_spacing",5)
 	note_body = body
 	note_scroll = ScrollContainer.new()
@@ -279,16 +286,55 @@ func _build_note(canvas: Control) -> void:
 	note_scroll.add_child(body)
 	var close := Button.new()
 	close.text = "TUTUP CATATAN"
-	close.custom_minimum_size.y=60
+	close.custom_minimum_size.y=58
 	UISkin.decorate_button(close)
 	close.pressed.connect(func(): interact_requested.emit())
 	stack.add_child(close)
+	_style_note("")
 	note_panel.visible = false
 
+func _style_note(title: String) -> void:
+	var sheet := "paper"
+	if title.begins_with("CATATAN"): sheet = "paper_ledger"
+	elif title.begins_with("BERKAS") or title.begins_with("DAFTAR"): sheet = "paper_file"
+	var style := StyleBoxTexture.new()
+	style.texture = load("res://assets/textures/%s.jpg" % sheet)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		style.set_texture_margin(side, 64)
+	style.set_content_margin(SIDE_LEFT, 72 if sheet != "paper" else 52)
+	style.set_content_margin(SIDE_RIGHT, 52)
+	style.set_content_margin(SIDE_TOP, 40)
+	style.set_content_margin(SIDE_BOTTOM, 34)
+	note_panel.add_theme_stylebox_override("panel", style)
+	var font: Font = UISkin.reading_font()
+	if title.begins_with("KESAKSIAN") or title.begins_with("BERKAS"):
+		var hand := FontVariation.new()
+		hand.base_font = font
+		hand.variation_transform = Transform2D(Vector2(1, 0.2), Vector2(0, 1), Vector2.ZERO)
+		font = hand
+	note_body.add_theme_font_override("font", font)
+
 func show_note(title: String, body: String) -> void:
+	_style_note(title)
 	note_title.text = title
 	note_body.text = body
 	note_scroll.scroll_vertical = 0
+	# The sheet settles into view with a soft rustle.
+	note_panel.modulate.a = 0.0
+	note_panel.pivot_offset = note_panel.size * 0.5
+	note_panel.scale = Vector2(0.94, 0.94)
+	note_panel.rotation = -0.012
+	var tween := create_tween().set_parallel().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_property(note_panel, "modulate:a", 1.0, 0.18)
+	tween.tween_property(note_panel, "scale", Vector2.ONE, 0.22).set_ease(Tween.EASE_OUT)
+	tween.tween_property(note_panel, "rotation", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+	if is_inside_tree():
+		var rustle := AudioStreamPlayer.new()
+		rustle.stream = Sounds.get_stream("paper")
+		rustle.volume_db = -6.0
+		add_child(rustle)
+		rustle.finished.connect(rustle.queue_free)
+		rustle.play()
 
 func set_playing(playing: bool) -> void:
 	menu.visible = not playing

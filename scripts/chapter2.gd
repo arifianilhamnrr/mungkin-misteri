@@ -433,6 +433,9 @@ func _finish_chapter() -> void:
 func _exit_tree() -> void:
 	if navigation_map.is_valid(): NavigationServer3D.free_rid(navigation_map)
 
+func _chapter_number() -> int:
+	return 2
+
 func _default_spawn() -> Vector3:
 	return START
 
