@@ -1,4 +1,5 @@
-"""Synthesises every effect in assets/audio/fx from scratch (no samples involved).
+"""Synthesises the effects in assets/audio/fx that have no recording
+(tools/build_recordings.py makes the others).
 Run: python tools/build_sounds.py   (needs numpy, scipy, soundfile). Deterministic.
 """
 from pathlib import Path
@@ -6,9 +7,12 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, fftconvolve, sosfilt, sosfiltfilt
 
+from build_recordings import CUTS
+
 SR = 32000
 OUT = Path('assets/audio/fx')
 rng = np.random.default_rng(1907)
+RECORDED = set(CUTS)
 
 
 def t(sec): return np.arange(int(sec * SR)) / SR
@@ -48,6 +52,8 @@ def wander(n, speed, lo, hi):
 
 
 def save(name, x, peak=0.89, drive=1.0):
+    if name in RECORDED:  # tools/build_recordings.py has a real one
+        return
     x = x - x.mean()
     x = x / (np.abs(x).max() + 1e-9)
     if drive > 1: x = np.tanh(x * drive) / np.tanh(drive)
@@ -56,28 +62,6 @@ def save(name, x, peak=0.89, drive=1.0):
     sf.write(OUT / f'{name}.ogg', (x * peak).astype(np.float32), SR, format='OGG', subtype='VORBIS')
 
 
-# --- lighter -----------------------------------------------------------------
-def lighter():
-    ring = [(3150, .16, .8), (4730, .11, .7), (6900, .07, .5), (9300, .045, .3), (1480, .05, .4)]
-    y = np.zeros(int(.5 * SR))
-    add(y, click(.02, 1500, 9000, .003), 0, .8)
-    add(y, modal(.45, ring), .016)
-    save('lid_open', y)
-    y = np.zeros(int(.35 * SR))
-    add(y, click(.03, 700, 6000, .004), 0, 1.2)
-    add(y, modal(.3, [(1850, .045, 1), (2900, .035, .7), (4400, .03, .5), (520, .03, .8)]), .002)
-    add(y, click(.015, 2000, 9000, .002), .03, .35)
-    save('lid_close', y)
-    n = int(.16 * SR)
-    rasp = band(noise(n), 2600, 11000) * (0.35 + 0.65 * (np.sin(2 * np.pi * 210 * t(.16)) > 0)) * np.sin(np.pi * np.linspace(0, 1, n)) ** .6
-    save('flint', rasp)
-    n = int(.55 * SR)
-    save('flame_on', (low(noise(n), 900) * 1.6 + band(noise(n), 900, 3500) * .35) * np.exp(-((t(.55) - .09) / .11) ** 2) + low(noise(n), 260) * np.exp(-t(.55) / .2) * .8)
-    n = int(.4 * SR)
-    save('flame_out', band(noise(n), 350, 2600) * np.exp(-((t(.4) - .06) / .06) ** 2), .7)
-
-
-# --- doors and iron --------------------------------------------------------
 def creak(sec, f0, f1, body):
     """Stick-slip hinge: irregular pulses ringing the wood."""
     n = int(sec * SR)
@@ -202,70 +186,9 @@ def house():
     save('sting', room(y, 1.8, .35, .8), .98, 2.4)
 
 
-# --- six different voices --------------------------------------------------
-def voice(sec, f0, formants, rough=0.0, breath=.2, jitter=.02, sub=0.0):
-    """Glottal pulses plus breath through moving resonances."""
-    n = int(sec * SR); x = np.linspace(0, sec, n)
-    pitch = np.interp(x, *zip(*f0)) * (1 + jitter * wander(n, 60, -1, 1)) * (1 + rough * np.sin(2 * np.pi * wander(n, 5, 28, 75) * x))
-    ph = np.cumsum(pitch) / SR
-    src = (1 - 2 * (ph % 1)) ** 3 + sub * np.sin(np.pi * ph)
-    src += breath * noise(n)
-    y = np.zeros(n)
-    blocks = 24
-    edges = np.linspace(0, n, blocks + 1).astype(int)
-    window = int(.03 * SR)
-    for b in range(blocks):
-        a, z = max(0, edges[b] - window), min(n, edges[b + 1] + window)
-        when = x[min(n - 1, (edges[b] + edges[b + 1]) // 2)]
-        seg = np.zeros(z - a)
-        for track, width, gain in formants:
-            f = np.interp(when, *zip(*track))
-            seg += gain * band(src[a:z], f * (1 - width), f * (1 + width), 1)
-        fade = np.ones(z - a); k = min(2 * window, (z - a) // 2)
-        if b: fade[:k] = np.linspace(0, 1, k)
-        if b < blocks - 1: fade[-k:] = np.linspace(1, 0, k)
-        y[a:z] += seg * fade
-    return y
-
-
-def env(n, points): return np.interp(np.linspace(0, 1, n), *zip(*points))
-
-
-def voices():
-    y = voice(2.0, [(0, 380), (.25, 980), (.9, 1240), (1.4, 860), (2, 420)], [([(0, 900), (.4, 1500), (2, 1000)], .25, 1), ([(0, 2400), (.5, 3300), (2, 2500)], .2, .9), ([(0, 4500), (2, 4200)], .2, .5)], .16, .55, .05)
-    save('voice_ghost', room(y * env(len(y), [(0, 0), (.08, 1), (.6, .9), (1, 0)]), 2.0, .4, .8, 5000), .95, 1.8)
-    y = voice(2.4, [(0, 58), (.6, 86), (1.5, 70), (2.4, 50)], [([(0, 380), (1, 620), (2.4, 340)], .3, 1.2), ([(0, 950), (1, 1300), (2.4, 900)], .25, .8), ([(0, 2300), (2.4, 2100)], .2, .35)], .3, .5, .09, .8)
-    y = low(y, 1700)
-    save('voice_zombie', room(y * env(len(y), [(0, 0), (.15, 1), (.7, .85), (1, 0)]), 1.2, .25), .95, 2.4)
-    # no head: only cloth dragging over boards and a wet, bubbling windpipe
-    n = int(2.6 * SR); x = t(2.6)
-    drag = band(noise(n), 250, 2400) * np.clip(np.sin(2 * np.pi * .8 * x - .6), 0, 1) ** 1.4
-    wet = np.zeros(n)
-    for _ in range(85):
-        d = rng.uniform(.015, .05); f = rng.uniform(110, 420); b = t(d)
-        add(wet, np.sin(2 * np.pi * (f * b + f * 9 * b * b)) * np.sin(np.pi * b / d), rng.uniform(.1, 2.45), rng.uniform(.3, 1))
-    save('voice_resident_body', room(drag * .9 + wet * .5 + band(noise(n), 300, 900) * .5 * np.clip(np.sin(2 * np.pi * .8 * x + 2.2), 0, 1), 1.0, .25), .95, 1.6)
-    # throat clicks that quicken into a rattle
-    n = int(2.4 * SR); rate = np.interp(np.linspace(0, 1, n), [0, .35, .8, 1], [9, 17, 34, 14]) * wander(n, 14, .8, 1.25)
-    ph = np.cumsum(rate) / SR; hits = np.flatnonzero(np.diff(np.floor(ph)) > 0); pulses = np.zeros(n); pulses[hits] = rng.uniform(.6, 1, len(hits))
-    y = fftconvolve(pulses, modal(.05, [(640, .009, 1), (1280, .007, .8), (2650, .004, .5), (180, .012, .7)]))[:n] + band(noise(n), 500, 2600) * .06 * env(n, [(0, 0), (.6, 1), (1, .4)])
-    save('voice_creeping_flesh', room(y * env(n, [(0, .4), (.5, 1), (.9, 1), (1, 0)]), 1.4, .3), .95, 1.5)
-    y = voice(2.7, [(0, 128), (.7, 148), (1.6, 117), (2.7, 88)], [([(0, 340), (1, 720), (2.7, 380)], .22, 1.2), ([(0, 820), (1, 1150), (2.7, 780)], .2, .8), ([(0, 2500), (2.7, 2400)], .15, .25)], .05, .35, .035, .25)
-    save('voice_flyboy', room(y * env(len(y), [(0, 0), (.2, 1), (.65, .9), (1, 0)]), 1.8, .4, .8), .95, 1.4)
-    # broken music box, then a small laugh
-    y = np.zeros(int(3.4 * SR))
-    for k, (f, at) in enumerate([(1319, 0), (1047, .3), (1175, .62), (880, .98), (932, 1.4)]):
-        f *= 1 + rng.uniform(-.018, .018)
-        add(y, modal(1.1, [(f, .32, 1), (f * 2.76, .12, .45), (f * 5.4, .05, .25)]) + click(1.1, 2500, 9000, .002) * .3, at, .8)
-    for k in range(6):
-        ha = voice(.15, [(0, 520 - 22 * k), (.15, 430 - 22 * k)], [([(0, 1000), (.15, 900)], .25, 1), ([(0, 2900), (.15, 2700)], .2, .6)], .03, .6, .03)
-        add(y, ha / np.abs(ha).max() * np.sin(np.pi * np.linspace(0, 1, len(ha))), 1.95 + k * .17, .75)
-    save('voice_doll_head', room(y, 2.0, .45, .8, 6000), .95)
-
-
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    lighter(); doors(); handling(); house(); voices()
+    doors(); handling(); house()
     total = 0
     for f in sorted(OUT.glob('*.ogg')):
         x, sr = sf.read(f); total += f.stat().st_size

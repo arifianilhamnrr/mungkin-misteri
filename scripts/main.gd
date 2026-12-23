@@ -561,12 +561,12 @@ func swing_door(door: StaticBody3D, open: bool, slam := false) -> void:
 	if slam:
 		tween.tween_callback(slam_impact.bind(centre + Vector3(0, 1.2, 0), "door_slam"))
 	else:
-		Sounds.play_at(self, centre + Vector3(0, 1.1, 0), "door_open" if open else "door_close", 0.0, randf_range(0.94, 1.05))
+		Sounds.play_at(self, centre + Vector3(0, 1.1, 0), "door_open" if open else "door_close", -6.0, randf_range(0.94, 1.05))
 		haptics.play("door")
 
 ## Noise, camera jolt and rumble, all fading with distance.
 func slam_impact(position: Vector3, kind: String) -> void:
-	Sounds.play_at(self, position, kind, 6.0, randf_range(0.93, 1.03), 60.0)
+	Sounds.play_at(self, position, kind, 4.0, randf_range(0.95, 1.03), 60.0)
 	var closeness := clampf(1.0 - player.global_position.distance_to(position) / 14.0, 0.15, 1.0)
 	player.jolt = maxf(player.jolt, closeness)
 	haptics.play("slam")
@@ -895,7 +895,7 @@ func _advance_ghost(delta: float) -> void:
 	apparitions[active_ghost].set_fade(alpha)
 	_move_ghost(delta)
 	_solidify_ghost()
-	player.audio.haunt_voice(delta, ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0), active_ghost)
+	if not unconscious: player.audio.haunt_voice(delta, ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0), active_ghost)
 	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
 		_end_lunge()
@@ -940,7 +940,7 @@ func _lunge(t: float, delta: float) -> void:
 		var wall := get_world_3d().direct_space_state.intersect_ray(probe)
 		var room: float = eye.distance_to(wall.position) - 0.45 if wall else 2.6
 		ghost.position = player.global_position + ahead * clampf(room, 0.85, 2.6)
-		Sounds.play(self, "sting", 6.0, randf_range(0.94, 1.04))
+		Sounds.play(self, "sting", 2.0, randf_range(0.94, 1.04))
 		player.audio.play_lunge(ghost.global_position + Vector3(0, 1.4, 0), active_ghost)
 		player.jolt = 1.0
 		haptics.play("lunge")
@@ -1158,7 +1158,7 @@ func snuff_everything() -> int:
 
 func _set_candle(candle: StaticBody3D, lit: bool) -> void:
 	if candle.get_meta("lit") == lit: return
-	Sounds.play_at(self, candle.global_position + Vector3(0, 0.25, 0), "flame_on" if lit else "flame_out", -3.0, 0.9)
+	Sounds.play_at(self, candle.global_position + Vector3(0, 0.25, 0), "flame_on" if lit else "flame_out", -9.0, 0.95)
 	if lit:
 		first_candle_lit = true
 	candle.set_meta("lit", lit)
@@ -1289,6 +1289,9 @@ func _begin_blackout(duration: float) -> void:
 	hud.touch.reset()
 	hud.set_prompt("interact", "")
 	haptics.play("ghost")
+	# The ghost falls silent; what is left is inside the player's own head.
+	player.audio.finish_ghost()
+	Sounds.play(self, "faint", 3.0)
 	_save_progress()
 
 func _advance_blackout(delta: float) -> void:

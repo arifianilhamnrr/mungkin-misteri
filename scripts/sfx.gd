@@ -2,8 +2,12 @@ extends Node3D
 ## One-shot foley. Cadence follows actual displacement, never held movement buttons.
 const Sounds = preload("res://scripts/sounds.gd")
 const Settings = preload("res://scripts/settings.gd")
-## Each apparition has its own voice, layered under the recorded scream.
+## Each apparition has one voice of its own; nothing is layered on top of it.
 const VOICES := ["voice_ghost", "voice_zombie", "voice_resident_body", "voice_creeping_flesh", "voice_flyboy", "voice_doll_head"]
+## The cry when it breaks into a sprint (the crawler and the floating head never do).
+const CRIES := ["cry_ghost", "cry_zombie", "voice_resident_body", "cry_creeping_flesh", "cry_flyboy", "voice_doll_head"]
+## These two appear with the recorded screams instead.
+const SCREAMERS := [0, 4]
 signal cue_played(clip: String, side: int, pitch: float, volume_db: float)
 const STEP_START_DISTANCE := 0.18
 const WALK_STEP_DISTANCE := 0.73
@@ -45,6 +49,7 @@ func _ready() -> void:
 	voice_player.max_distance = 20
 	voice_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	voice_player.unit_size = 4.5
+	voice_player.attenuation_filter_cutoff_hz = 20500.0
 
 func _load_clip(id: String) -> void:
 	var path := "res://assets/audio/sfx/" + id + ".wav"
@@ -107,45 +112,55 @@ func advance_footsteps(delta: float, speed: float, grounded: bool, can_move: boo
 
 func play_lighter(failed: bool) -> void:
 	# Exactly one click at the real strike, even when the flame fails to catch.
+	# The rig plays the wheel itself; this older click only fills in without it.
+	if Sounds.get_stream("flint") != null:
+		cue_played.emit("lighter_click", 1, 1.0, -11.0)
+		return
 	_play(lighter_player, "lighter_click", 1, rng.randf_range(0.97, 1.03) - (0.03 if failed else 0.0), -13 if failed else -11)
 
 func play_ghost(world_position: Vector3, monster_variant: int = 0) -> void:
 	if ghost_fade != null and ghost_fade.is_valid():
 		ghost_fade.kill()
 	ghost_player.global_position = world_position
-	var index := _choose(previous_ghost)
-	previous_ghost = index
-	var pitch := rng.randf_range(0.93, 1.05) - (0.05 if monster_variant == 2 else 0.0)
-	# The recorded scream leads for the two screaming ghosts and hides under the rest.
-	var level := rng.randf_range(-12, -10) - (0.0 if monster_variant in [0, 1] else 7.0)
-	_play(ghost_player, "ghost_" + str(index), 0, pitch, level)
-	_speak(world_position, monster_variant, -3.0)
+	if monster_variant in SCREAMERS and clips.has("ghost_0"):
+		var index := _choose(previous_ghost)
+		previous_ghost = index
+		_play(ghost_player, "ghost_" + str(index), 0, rng.randf_range(0.95, 1.03), rng.randf_range(-12, -10))
+		moan_wait = 3.6
+	else:
+		_speak(world_position, monster_variant, -5.0)
+		cue_played.emit(VOICES[clampi(monster_variant, 0, VOICES.size() - 1)], 0, voice_player.pitch_scale, voice_player.volume_db)
 
-func _speak(world_position: Vector3, variant: int, volume: float) -> void:
+func _speak(world_position: Vector3, variant: int, volume: float, words: Array = VOICES) -> void:
 	voice_player.global_position = world_position
-	voice_player.stream = Sounds.get_stream(VOICES[clampi(variant, 0, VOICES.size() - 1)])
-	voice_player.pitch_scale = rng.randf_range(0.92, 1.07)
+	voice_player.stream = Sounds.get_stream(words[clampi(variant, 0, words.size() - 1)])
+	voice_player.pitch_scale = rng.randf_range(0.96, 1.04)
 	voice_player.volume_db = volume
 	if voice_player.stream != null:
 		voice_player.play()
-	moan_wait = rng.randf_range(3.2, 4.6)
+	# Silence between breaths; without it the same take sounds like a loop.
+	moan_wait = rng.randf_range(4.8, 7.5)
 
 ## The cry of something breaking into a sprint.
 func play_lunge(world_position: Vector3, variant: int) -> void:
-	_speak(world_position, variant, 3.0)
+	if ghost_fade != null and ghost_fade.is_valid():
+		ghost_fade.kill()
+	ghost_player.stop()
+	_speak(world_position, variant, -2.0, CRIES)
 	moan_wait = 9.0
 
 ## While it is near, it keeps breathing, clicking or giggling in its own voice.
 func haunt_voice(delta: float, world_position: Vector3, variant: int) -> void:
 	voice_player.global_position = world_position
 	moan_wait -= delta
-	if moan_wait <= 0.0 and not voice_player.playing:
-		_speak(world_position, variant, -6.0)
+	if moan_wait <= 0.0 and not voice_player.playing and not ghost_player.playing:
+		_speak(world_position, variant, -8.0)
 
 ## Mechanical and flame sounds of the lighter in the hand.
 func play_lighter_part(kind: String) -> void:
-	var level: float = {"lid_open": -2.0, "lid_close": -1.0, "flint": -6.0, "flame_on": -5.0, "flame_out": -5.0}.get(kind, -4.0)
-	Sounds.play_at(self, lighter_player.global_position, kind, level, rng.randf_range(0.96, 1.05))
+	var level: float = {"lid_open": -7.0, "lid_close": -5.0, "flint": -7.0, "flame_on": -14.0, "flame_out": -16.0}.get(kind, -8.0)
+	# Held in the hand, so it never changes with distance.
+	Sounds.play(self, kind, level, rng.randf_range(0.97, 1.03))
 
 func finish_ghost() -> void:
 	if not ghost_player.playing and not voice_player.playing:
@@ -159,7 +174,7 @@ func finish_ghost() -> void:
 	ghost_fade.tween_callback(ghost_player.stop)
 
 func is_ghost_playing() -> bool:
-	return ghost_player.playing
+	return ghost_player.playing or voice_player.playing
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED:

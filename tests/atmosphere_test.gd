@@ -87,7 +87,7 @@ func _run() -> void:
 		var text := RegEx.create_from_string("get_meta\\([^)]*\\)").sub(FileAccess.get_file_as_string("res://scripts/" + file), "0", true)
 		for found in RegEx.create_from_string("Sounds\\.play(?:_at)?\\([^\"\\n]*\"([a-z_]+)\"").search_all(text):
 			if Sounds.get_stream(found.get_string(1)) == null: missing.append(found.get_string(1))
-	for voice in game.player.audio.VOICES + ["lid_open", "lid_close", "flint", "flame_on", "flame_out"]:
+	for voice in game.player.audio.VOICES + game.player.audio.CRIES + ["faint", "lid_open", "lid_close", "flint", "flame_on", "flame_out"]:
 		if Sounds.get_stream(voice) == null: missing.append(voice)
 	check(missing.is_empty(), "Missing sound effects: " + str(missing))
 	var parts: Array = []

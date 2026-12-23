@@ -428,7 +428,7 @@ func _open_source_door(door: StaticBody3D) -> void:
 	var towards_player: Vector3 = player.global_position-door.get_meta("leaf_center")
 	var angle := -PI/2 if positive_swing.dot(towards_player)>0 else PI/2
 	door.set_meta("open_angle",angle)
-	Sounds.play_at(self,door.get_meta("leaf_center"),"door_open",1.0,.82,40.0)
+	Sounds.play_at(self,door.get_meta("leaf_center"),"door_open",-5.0,.9,40.0)
 	haptics.play("door")
 	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(hinge,"rotation:y",angle,.4)
 

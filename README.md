@@ -78,7 +78,9 @@ serentak, langkah berlari, dan lampu yang nyala-mati. Selalu ada cahaya dingin t
 supaya jalan tetap terlihat. Mematikan "Kedipan lampu" mengganti kedipan dengan
 redup, untuk pemain yang sensitif cahaya.
 
-Efek suara di `assets/audio/fx` dibuat oleh `python tools/build_sounds.py`.
+Efek suara di `assets/audio/fx` dipotong dari rekaman CC0 (domain publik) freesound.org oleh
+`python tools/build_recordings.py --cache <folder>`. Pembuat dan tautan tiap rekaman ada di
+`assets/audio/fx-sources.json`. Sisanya disintesis oleh `python tools/build_sounds.py`.
 
 ## Save game
 

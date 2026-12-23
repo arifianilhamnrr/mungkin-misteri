@@ -90,18 +90,28 @@ func _run() -> void:
 	var last := ""
 	var no_repeat := true
 	for i in 12:
-		sfx.play_ghost(Vector3(0, 1, -4), i % 3)
+		sfx.play_ghost(Vector3(0, 1, -4), sfx.SCREAMERS[i % 2])
 		var cue: Dictionary = cues.back()
 		variants[cue.clip] = true
 		no_repeat = no_repeat and cue.clip != last
 		last = cue.clip
-	check(variants.size() == 3 and no_repeat, "Screams vary without immediate repeats")
-	var origin: Vector3 = sfx.ghost_player.global_position
+	if clips_present:
+		check(variants.size() == 3 and no_repeat, "Screams vary without immediate repeats")
+	sfx.ghost_player.stop()
+	var own := {}
+	for i in [1, 2, 3, 5]:
+		sfx.play_ghost(Vector3(0, 1, -4), i)
+		own[cues.back().clip] = true
+		check(sfx.voice_player.playing and not sfx.ghost_player.playing, "One voice at a time")
+	check(own.size() == 4, "The others each have a voice of their own")
+	sfx.play_lunge(Vector3(0, 1, -2), 1)
+	check(sfx.voice_player.stream != null and not sfx.ghost_player.playing, "A sprint replaces the first voice")
+	var origin: Vector3 = sfx.voice_player.global_position
 	game.player.position.x += 1.5
-	check(sfx.ghost_player.global_position.is_equal_approx(origin), "Apparition audio is anchored in the world")
+	check(sfx.voice_player.global_position.is_equal_approx(origin), "Apparition audio is anchored in the world")
 	check(sfx.left_foot.global_position.x > 1, "Foot source follows player")
 	game._start_haunt(1)
-	check(cues.back().clip.begins_with("ghost_"), "Actual apparition triggers its SFX")
+	check(cues.back().clip == "voice_zombie", "Actual apparition triggers its SFX")
 	await process_frame
 	if clips_present:
 		check(game.music.sfx_duck_db == 4.0, "Ambience ducks while scream plays")
