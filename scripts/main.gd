@@ -14,6 +14,8 @@ var restored_from_save := false
 var restoring := false
 var saved_progress: Dictionary = {}
 var autosave_elapsed := 0.0
+var web_build := OS.has_feature("web")
+var web_mouse_was_locked := false
 var save_anchor := Vector3.ZERO
 var menu_audio
 var music
@@ -172,6 +174,23 @@ func _install_input() -> void:
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = 1.0
 	InputMap.action_add_event("lighter", trigger)
+
+## Browsers release pointer lock on Esc without delivering the key to the game.
+func _web_lost_mouse() -> bool:
+	if input_profile.kind != "keyboard" or hud.note_panel.visible:
+		web_mouse_was_locked = false
+		return false
+	var locked := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	var lost := web_mouse_was_locked and not locked
+	web_mouse_was_locked = locked
+	return lost
+
+## Pointer lock needs a click, for example after a chapter change.
+func _unhandled_input(event: InputEvent) -> void:
+	if not web_build or not started or get_tree().paused or hud.note_panel.visible:
+		return
+	if event is InputEventMouseButton and event.pressed and input_profile.kind == "keyboard":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -516,6 +535,10 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	if not started or get_tree().paused:
+		web_mouse_was_locked = false
+		return
+	if web_build and _web_lost_mouse():
+		_toggle_pause()
 		return
 	if player.is_on_floor() and not player.climbing and player.position.y > -4:
 		save_anchor = player.position

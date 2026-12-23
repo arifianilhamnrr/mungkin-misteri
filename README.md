@@ -82,6 +82,29 @@ dan lari dapat dipakai bersama. Melepas sentuhan, jeda, membaca catatan, atau be
 ke keyboard/stik membersihkan input agar tidak tertahan. Font judul/bacaan menggunakan
 Liberation Serif yang disertakan dengan lisensi OFL di `assets/ui/fonts`.
 
+## Versi web
+
+Game bisa dimainkan di browser (Compatibility/WebGL 2, tanpa thread, jadi cukup
+hosting statis). Dua cara:
+
+- **GitHub Pages:** jalankan workflow **Publish web build** secara manual dari tab
+  Actions, lalu di Settings > Pages pilih branch `gh-pages`. Workflow memakai secret
+  `BUILD_ASSETS_PASSWORD` yang sama dengan rilis. Setelah diterbitkan, game bisa
+  dibuka siapa saja.
+- **Lokal:** `GODOT_EXE=/lokasi/godot python .ci/build_web.py`, lalu
+  `python -m http.server -d build/web` dan buka `http://localhost:8000`.
+
+Di browser tombol Keluar/Pembaruan disembunyikan, dan game otomatis jeda saat
+browser melepas mouse (Esc). Progres disimpan di browser tersebut.
+
+## Ukuran dan layar pemuatan
+
+`tools/optimize_assets.gd` menyimpan tekstur model sebagai WebP (model turun dari
+sekitar 153 MB ke 27 MB). Jalankan lagi setiap kali aset runtime dibuat ulang; CI
+menjalankannya otomatis. Gambar layar pemuatan dibuat oleh
+`python tools/build_boot_art.py`; logo engine tidak ditampilkan, kredit Godot ada di
+`assets/runtime/ATTRIBUTION.txt`.
+
 ## Rilis dan pembaruan
 
 Rilis pertama: **0.1.0**. Workflow `.github/workflows/release.yml` membangun APK

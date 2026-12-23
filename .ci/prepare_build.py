@@ -1,4 +1,5 @@
 from pathlib import Path
+from restore_assets import restore
 import base64, hashlib, json, os, re, shutil, subprocess, zipfile
 tag=os.environ['RELEASE_TAG']
 if not re.fullmatch(r'v(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})',tag):raise SystemExit('Invalid version tag')
@@ -10,20 +11,8 @@ text=re.sub(r'version/code=\d+',f'version/code={code}',text)
 text=re.sub(r'version/name="[^"]*"',f'version/name="{version}"',text)
 text=re.sub(r'application/(file_version|product_version)="[^"]*"',lambda m:f'application/{m[1]}="{version}.0"',text)
 presets.write_text(text)
-work=Path('.ci/work');work.mkdir(exist_ok=True)
-openssl=os.environ.get('OPENSSL_EXE','openssl')
-manifest=json.loads(Path('.ci/build-assets.json').read_text())
-encrypted=Path('.ci/build-assets.zip.enc')
-if hashlib.file_digest(encrypted.open('rb'),'sha256').hexdigest()!=manifest['sha256']:raise SystemExit('Encrypted assets checksum mismatch')
-subprocess.run([openssl,'enc','-d','-aes-256-cbc','-pbkdf2','-iter','200000','-in',str(encrypted),'-out',str(work/'assets.zip'),'-pass','env:BUILD_ASSETS_PASSWORD'],check=True)
-with zipfile.ZipFile(work/'assets.zip') as z:
-    if set(z.namelist())!=set(manifest['files']):raise SystemExit('Unexpected protected asset')
-    for name,digest in manifest['files'].items():
-        if not name.startswith(('assets/runtime/','assets/audio/')) or '..' in Path(name).parts:raise SystemExit('Invalid asset path')
-        data=z.read(name)
-        if hashlib.sha256(data).hexdigest()!=digest:raise SystemExit('Protected asset checksum mismatch')
-        dest=Path(name);dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
-(work/'assets.zip').unlink()
+restore()
+work=Path('.ci/work')
 for env,name in [('ANDROID_KEYSTORE_BASE64','android-release.jks'),('WINDOWS_PFX_BASE64','windows-signing.pfx'),('UPDATE_PRIVATE_KEY_BASE64','update-private.pem')]:
     dest=work/name;dest.write_bytes(base64.b64decode(os.environ[env],validate=True))
 # The wrapper is shipped inside the pinned Godot template; its distribution is independently pinned.

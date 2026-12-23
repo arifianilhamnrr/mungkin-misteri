@@ -1,0 +1,39 @@
+name: Publish web build
+# Manual only: running this makes the game public at the GitHub Pages address.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: web
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the requested source
+        run: |
+          gh repo clone "$GITHUB_REPOSITORY" source -- --depth 1 --no-checkout
+          cd source
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git checkout --detach "$GITHUB_SHA"
+      - name: Restore protected game assets
+        working-directory: source
+        env:
+          BUILD_ASSETS_PASSWORD: ${{ secrets.BUILD_ASSETS_PASSWORD }}
+        run: python3 .ci/restore_assets.py
+      - name: Export the web build
+        working-directory: source
+        run: python3 .ci/build_web.py
+      - name: Publish to the gh-pages branch
+        working-directory: source/build/web
+        run: |
+          git init --quiet --initial-branch=gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet -m "Web build of $GITHUB_SHA"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

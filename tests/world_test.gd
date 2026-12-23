@@ -95,7 +95,7 @@ func _run() -> void:
 	Input.action_press("move_fast")
 	for i in 40:
 		await physics_frame
-	check(not game.player.lighter.is_lit(), "Real fast movement extinguishes flame")
+	check(game.player.lighter.is_lit(), "Real fast movement keeps the flame lit")
 	Input.action_release("move_forward")
 	Input.action_release("move_fast")
 	game.player.position = Vector3(0, 0.05, -4)

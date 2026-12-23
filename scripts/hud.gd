@@ -218,6 +218,10 @@ func _build_menu(canvas: Control) -> void:
 	UISkin.decorate_button(update_button,true)
 	update_button.pressed.connect(func(): update_requested.emit())
 	footer.add_child(update_button)
+	# A browser tab always serves the newest build and has nothing to quit.
+	if OS.has_feature("web"):
+		update_button.visible=false
+		save_quit_button.visible=false
 	new_game_dialog=ConfirmationDialog.new()
 	new_game_dialog.theme=UISkin.theme()
 	new_game_dialog.get_ok_button().custom_minimum_size=Vector2(180,54)
