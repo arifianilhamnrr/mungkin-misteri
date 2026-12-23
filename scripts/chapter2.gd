@@ -15,6 +15,7 @@ var service_links: Array[NavigationLink3D] = []
 var climbing := false
 var climb_path: Array = []
 var climb_yaw := 0.0
+var climb_tread := -1
 var climb_to := Vector3.ZERO
 
 func _ready() -> void:
@@ -348,6 +349,10 @@ func _climb_pose(t: float) -> void:
 		if walked <= length or i == climb_path.size()-2:
 			var bob := absf(sin(t*total*PI/.3))*.03*sin(t*PI)
 			player.position = from.lerp(to,clampf(walked/maxf(length,.001),0,1))+Vector3.UP*bob
+			var tread := int(t*total/.45)
+			if tread != climb_tread:
+				climb_tread = tread
+				Sounds.play_at(self,player.position,"metal_step",-3.0,randf_range(.92,1.08))
 			var heading := Vector2(to.x-from.x,to.z-from.z)
 			if heading.length() > .05:
 				player.rotation.y = lerp_angle(climb_yaw,atan2(-heading.x,-heading.y),clampf(t*5.0,0,1))
@@ -422,7 +427,19 @@ func _open_source_door(door: StaticBody3D) -> void:
 	var towards_player: Vector3 = player.global_position-door.get_meta("leaf_center")
 	var angle := -PI/2 if positive_swing.dot(towards_player)>0 else PI/2
 	door.set_meta("open_angle",angle)
+	Sounds.play_at(self,door.get_meta("leaf_center"),"door_open",1.0,.82,40.0)
+	haptics.play("door")
 	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(hinge,"rotation:y",angle,.4)
+
+## Used by the scares: a door the player left open throws itself shut again.
+func slam_source_door(door: StaticBody3D) -> void:
+	if not door.get_meta("opened"): return
+	door.set_meta("opened",false)
+	door.set_meta("open_angle",0.0)
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	tween.tween_property(door.get_meta("hinge"),"rotation:y",0.0,.14).set_ease(Tween.EASE_IN)
+	tween.tween_callback(slam_impact.bind(door.get_meta("leaf_center"),"gate_slam"))
+	_save_progress()
 
 func _interact() -> void:
 	if climbing or unconscious: return
@@ -436,24 +453,33 @@ func _interact() -> void:
 			_use_ladder(target)
 		"wheel":
 			chapter.take_wheel()
+			Sounds.play_at(self,target.global_position,"clank",-4.0,1.5)
 			target.queue_free()
 			hud.show_message("Roda ditemukan. Kembali ke panel pompa di ruangan masuk.")
 		"pump_install":
 			hud.show_message(chapter.mount_pump())
+			Sounds.play_at(self,target.global_position,"valve" if chapter.pump_mounted else "door_locked",0.0)
 			mounted_wheel.visible = chapter.pump_mounted
 		"valve":
 			var i: int = target.get_meta("index")
 			hud.show_message(chapter.turn_valve(i))
+			Sounds.play_at(self,target.global_position,"valve",0.0,[1.0,1.12,.9][i])
+			if chapter.drain_remaining > 0:
+				Sounds.play_at(self,target.global_position,"pump",4.0)
+				Sounds.play_at(self,Vector3(-.4,-1,-16),"drain",6.0,1.0,70.0)
 			for handle in valve_handles: handle.rotation.x = 0
 			for n in chapter.pump_progress: valve_handles[ArchiveChapter.PUMP_ORDER[n]].rotation.x = PI/3
 		"pump_door":
 			if chapter.drained: _open_source_door(target)
-			else: hud.show_message("Saluran masih penuh. Perbaiki pompa di ruangan masuk.")
+			else:
+				Sounds.play_at(self,target.global_position,"door_locked",2.0,.8)
+				hud.show_message("Saluran masih penuh. Perbaiki pompa di ruangan masuk.")
 		"authored_door": _open_source_door(target)
 		"archive_record": _open_note(chapter.read_note(target.get_meta("note_id")))
 		"name_slot":
 			var i: int = target.get_meta("index")
 			var message: String = chapter.cycle_name(i)
+			Sounds.play_at(self,target.global_position,"dial",0.0,.8)
 			if chapter.placements[i] >= 0: name_labels[i].text = ArchiveChapter.NAMES[chapter.placements[i]]
 			hud.show_message(message)
 		"register":

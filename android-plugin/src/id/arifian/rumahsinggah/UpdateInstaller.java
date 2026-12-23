@@ -18,6 +18,10 @@ import java.security.MessageDigest;
 public final class UpdateInstaller extends GodotPlugin {
     public UpdateInstaller(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "RumahUpdateInstaller"; }
+    /** Called by scripts/haptics.gd. Zero strength or duration stops the motors. */
+    @UsedByGodot public int vibrateController(float weak, float strong, int milliseconds) {
+        return ControllerRumble.play(weak, strong, milliseconds);
+    }
     @SuppressWarnings("deprecation")
     private Signature[] signatures(PackageInfo info) {
         if (Build.VERSION.SDK_INT >= 28) return info.signingInfo.getApkContentsSigners();

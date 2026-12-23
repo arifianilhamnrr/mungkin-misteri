@@ -42,9 +42,16 @@ window/stretch/mode="canvas_items"
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
+lights_and_shadows/positional_shadow/soft_shadow_filter_quality=3
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality.mobile=1
+; Few but important lights cast shadows here: give each one a large share of the atlas.
+lights_and_shadows/positional_shadow/atlas_quadrant_0_subdiv=1
+lights_and_shadows/positional_shadow/atlas_quadrant_1_subdiv=1
+lights_and_shadows/positional_shadow/atlas_quadrant_2_subdiv=2
+lights_and_shadows/positional_shadow/atlas_quadrant_3_subdiv=2
 environment/defaults/default_clear_color=Color(0.001, 0.002, 0.004, 1)
-lights_and_shadows/positional_shadow/atlas_size=2048
+lights_and_shadows/positional_shadow/atlas_size=4096
+lights_and_shadows/positional_shadow/atlas_size.web=2048
 lights_and_shadows/positional_shadow/atlas_size.mobile=1024
 textures/default_filters/use_nearest_mipmap_filter.mobile=false
 ; The large basement meshes are reached by many small lights; 8 would drop some.

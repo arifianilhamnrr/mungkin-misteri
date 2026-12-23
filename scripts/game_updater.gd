@@ -119,6 +119,7 @@ func _build_panel() -> void:
 
 func open_menu() -> void:
 	panel.popup_centered(Vector2i(620,285))
+	panel.get_cancel_button().grab_focus()
 	if phase in ["idle","error","current"]: check_updates()
 	else: _render()
 

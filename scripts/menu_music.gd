@@ -8,6 +8,8 @@ func _ready() -> void:
 	player=AudioStreamPlayer.new()
 	player.name="MenuBGM"
 	player.process_mode=Node.PROCESS_MODE_ALWAYS
+	preload("res://scripts/settings.gd").ensure()
+	player.bus="Music"
 	player.volume_db=-55
 	var path:="res://assets/audio/menu.ogg"
 	if ResourceLoader.exists(path):

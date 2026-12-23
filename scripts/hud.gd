@@ -9,6 +9,11 @@ signal interact_requested
 signal lighter_hold_changed(pressed: bool)
 signal pause_requested
 const Sounds = preload("res://scripts/sounds.gd")
+const Settings = preload("res://scripts/settings.gd")
+signal rumble_test_requested
+var settings_panel: Control
+var settings_button: Button
+var settings_first: Control
 const UISkin = preload("res://scripts/ui_skin.gd")
 const Touch = preload("res://scripts/touch_controls.gd")
 var blackout: ColorRect
@@ -98,6 +103,7 @@ func _ready() -> void:
 	blackout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(blackout)
 	_build_menu(canvas)
+	_build_settings(canvas)
 	_build_note(canvas)
 
 func bind_profile(input_profile) -> void:
@@ -201,6 +207,12 @@ func _build_menu(canvas: Control) -> void:
 	start_button.pressed.connect(func(): start_requested.emit())
 	stack.add_child(start_button)
 	start_button.grab_focus()
+	settings_button=Button.new()
+	settings_button.text="PENGATURAN"
+	settings_button.custom_minimum_size.y=66
+	UISkin.decorate_button(settings_button)
+	settings_button.pressed.connect(open_settings)
+	stack.add_child(settings_button)
 	save_quit_button=Button.new()
 	save_quit_button.text="KELUAR"
 	save_quit_button.custom_minimum_size.y=66
@@ -235,6 +247,129 @@ func _build_menu(canvas: Control) -> void:
 	new_game_dialog.canceled.connect(func():
 		if continue_button.visible: continue_button.grab_focus())
 	add_child(new_game_dialog)
+
+## Sound and comfort options. Every row works with mouse, touch, keys and a gamepad:
+## up/down moves between rows, left/right changes the focused one.
+func _build_settings(canvas: Control) -> void:
+	settings_panel = Control.new()
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel.visible = false
+	canvas.add_child(settings_panel)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.006, 0.008, 0.012, 0.97)
+	settings_panel.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel.add_child(center)
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UISkin.panel_style(true))
+	frame.custom_minimum_size.x = 724
+	center.add_child(frame)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 12)
+	frame.add_child(stack)
+	var title := _label("Pengaturan", 42, Color(0.88, 0.85, 0.78))
+	title.add_theme_font_override("font", UISkin.heading_font())
+	stack.add_child(title)
+	stack.add_child(UISkin.divider())
+	for row in [["VOLUME UTAMA", "master", 1.5], ["MUSIK & SUASANA", "music", 1.0], ["EFEK SUARA", "effects", 1.0]]:
+		_volume_row(stack, row[0], row[1], row[2])
+	_toggle_row(stack, "GETARAN STIK / HP", "rumble")
+	_toggle_row(stack, "KEDIPAN LAMPU", "flicker")
+	var hint := _label("Stik: atas/bawah memilih, kiri/kanan mengubah.", 16, Color("b9ad98"))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(hint)
+	var back := Button.new()
+	back.text = "KEMBALI"
+	back.custom_minimum_size.y = 62
+	UISkin.decorate_button(back)
+	back.pressed.connect(close_settings)
+	stack.add_child(back)
+
+func _row(stack: Control, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = 50
+	row.add_theme_constant_override("separation", 18)
+	var label := _label(text, 20, Color(0.86, 0.82, 0.74))
+	label.custom_minimum_size.x = 250
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	stack.add_child(row)
+	return row
+
+## Lights the row name up while its control has focus, so pad users see where they are.
+func _mark_focus(row: HBoxContainer, control: Control) -> void:
+	var label: Label = row.get_child(0)
+	control.focus_entered.connect(func(): label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.30)))
+	control.focus_exited.connect(func(): label.add_theme_color_override("font_color", Color(0.86, 0.82, 0.74)))
+
+func _volume_row(stack: Control, text: String, key: String, top: float) -> void:
+	var row := _row(stack, text)
+	var slider := HSlider.new()
+	slider.name = key
+	slider.min_value = 0.0
+	slider.max_value = top
+	slider.step = 0.05
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.custom_minimum_size.y = 40
+	slider.add_theme_stylebox_override("slider", UISkin.sliced("settings_ui/slider_track.png", 10, Vector4(0, 9, 0, 9)))
+	for state in ["grabber_area", "grabber_area_highlight"]:
+		slider.add_theme_stylebox_override(state, UISkin.sliced("settings_ui/slider_fill.png", 10, Vector4(0, 9, 0, 9)))
+	slider.add_theme_icon_override("grabber", UISkin.texture("settings_ui/slider_grabber_normal.png"))
+	slider.add_theme_icon_override("grabber_highlight", UISkin.texture("settings_ui/slider_grabber_hover.png"))
+	row.add_child(slider)
+	var amount := _label("", 20, Color(0.86, 0.82, 0.74))
+	amount.custom_minimum_size.x = 76
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(amount)
+	slider.value = Settings.values[key]
+	amount.text = "%d%%" % roundi(slider.value * 100)
+	slider.value_changed.connect(func(value: float):
+		Settings.set_value(key, value)
+		amount.text = "%d%%" % roundi(value * 100)
+		if key != "music": Sounds.play(self, "dial", 0.0))
+	_mark_focus(row, slider)
+	if settings_first == null:
+		settings_first = slider
+
+func _toggle_row(stack: Control, text: String, key: String) -> void:
+	var row := _row(stack, text)
+	var button := Button.new()
+	button.name = key
+	button.toggle_mode = true
+	button.button_pressed = Settings.values[key]
+	button.text = "NYALA" if button.button_pressed else "MATI"
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 48
+	UISkin.decorate_button(button, true)
+	button.toggled.connect(func(on: bool):
+		Settings.set_value(key, on)
+		button.text = "NYALA" if on else "MATI"
+		Sounds.play(self, "dial", 0.0)
+		if key == "rumble" and on: rumble_test_requested.emit())
+	row.add_child(button)
+	_mark_focus(row, button)
+
+func open_settings() -> void:
+	settings_panel.visible = true
+	settings_first.grab_focus()
+
+func close_settings() -> void:
+	settings_panel.visible = false
+	Settings.save()
+	if menu.visible: settings_button.grab_focus()
+
+## A click or tap can leave nothing focused; the next pad or key press restores it.
+func ensure_menu_focus() -> void:
+	if get_viewport().gui_get_focus_owner() != null:
+		return
+	if settings_panel.visible:
+		settings_first.grab_focus()
+	elif menu.visible:
+		(continue_button if continue_button.visible else start_button).grab_focus()
 
 func configure_save_menu(available: bool, chapter_number: int, playing: bool, finished: bool) -> void:
 	continue_button.visible=available and not playing and not finished
@@ -328,13 +463,7 @@ func show_note(title: String, body: String) -> void:
 	tween.tween_property(note_panel, "modulate:a", 1.0, 0.18)
 	tween.tween_property(note_panel, "scale", Vector2.ONE, 0.22).set_ease(Tween.EASE_OUT)
 	tween.tween_property(note_panel, "rotation", 0.0, 0.22).set_ease(Tween.EASE_OUT)
-	if is_inside_tree():
-		var rustle := AudioStreamPlayer.new()
-		rustle.stream = Sounds.get_stream("paper")
-		rustle.volume_db = -6.0
-		add_child(rustle)
-		rustle.finished.connect(rustle.queue_free)
-		rustle.play()
+	Sounds.play(self, "paper", -2.0)
 
 func set_playing(playing: bool) -> void:
 	menu.visible = not playing
@@ -354,7 +483,8 @@ func update_lighter(lighter, _speed: float) -> void:
 
 func _process(delta: float) -> void:
 	if note_panel.visible:
-		note_scroll.scroll_vertical += roundi(Input.get_axis("look_up", "look_down") * 360.0 * delta)
+		var scroll := clampf(Input.get_axis("look_up", "look_down") + Input.get_axis("ui_up", "ui_down"), -1.0, 1.0)
+		note_scroll.scroll_vertical += roundi(scroll * 420.0 * delta)
 	if not get_tree().paused:
 		toast_remaining = maxf(0.0, toast_remaining - delta)
 		if toast_remaining <= 0.0:

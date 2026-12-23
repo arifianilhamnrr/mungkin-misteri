@@ -1,6 +1,8 @@
 ## Moving parts of the lighter (lid, striker wheel, sparks) and the thumb that drives them.
 extends Node
 
+signal part_moved(kind: String)
+
 const Grip = preload("res://scripts/hand_grip.gd")
 const Lighter = preload("res://scripts/lighter_state.gd")
 const HINGE := Vector3(0.0201, 0.0374, 0.0)
@@ -166,6 +168,7 @@ func _make_sparks() -> CPUParticles3D:
 func strike() -> void:
 	since_strike = 0.0
 	wheel_speed = 38.0
+	part_moved.emit("flint")
 	sparks.restart()
 	sparks.emitting = true
 
@@ -183,7 +186,12 @@ func advance(delta: float, state: int, progress: float, holding: bool) -> void:
 		keep_open = 0.0
 	var opening := lit or since_strike < 0.3 or (igniting and progress > 0.2) or keep_open > 0.0
 	var closing := lid_open > 0.02 and not opening
+	var before := lid_open
 	lid_open = move_toward(lid_open, 1.0 if opening else 0.0, delta * (11.0 if opening else 8.0))
+	if before < 0.25 and lid_open >= 0.25:
+		part_moved.emit("lid_open")
+	elif before > 0.06 and lid_open <= 0.06:
+		part_moved.emit("lid_close")
 	_apply_lid()
 	wheel.rotate_z(-wheel_speed * delta)
 	wheel_speed = move_toward(wheel_speed, 0.0, delta * 220.0)

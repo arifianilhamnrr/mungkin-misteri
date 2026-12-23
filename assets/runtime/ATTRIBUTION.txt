@@ -110,6 +110,8 @@ Creeping Flesh) receive an added skeleton and skin weights; rigged and unrigged
 apparitions are re-animated by code and drawn with a spectral shader; the lighter's
 lid and striker wheel are moved separately; hand bones are re-posed.
 
+Sound effects in assets/audio/fx are original, synthesised by tools/build_sounds.py.
+
 Game engine: Godot Engine (https://godotengine.org), MIT License.
 Copyright (c) 2014-present Godot Engine contributors.
 Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.

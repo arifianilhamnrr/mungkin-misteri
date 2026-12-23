@@ -19,6 +19,8 @@ func _ready() -> void:
 	_load_track(wind, "wind", -22)
 	_load_track(designed, "designed", -48)
 func _load_track(player: AudioStreamPlayer, id: String, volume: float) -> void:
+	preload("res://scripts/settings.gd").ensure()
+	player.bus = "Music"
 	player.name = id.capitalize()
 	player.volume_db = volume
 	var path := "res://assets/audio/" + id + ".ogg"

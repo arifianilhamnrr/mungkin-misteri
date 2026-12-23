@@ -361,8 +361,8 @@ static func hanging_lamp() -> Node3D:
 	light.position = Vector3(0, -0.62, 0)
 	light.light_color = Color(1.0, 0.66, 0.34)
 	light.light_energy = 0.5
-	light.omni_range = 4.0
-	light.omni_attenuation = 1.3
+	light.omni_range = 6.0
+	light.omni_attenuation = 1.2
 	swing.add_child(light)
 	return root
 

@@ -64,6 +64,22 @@ potret jatuh, jejak tangan) di `scripts/scares.gd` dengan bunyi sintetis dari
 `scripts/sounds.gd`. Tekstur di `assets/textures` dibuat oleh
 `python tools/build_textures.py`.
 
+## Pengaturan, stik, dan kejutan
+
+Menu **PENGATURAN** (menu awal dan jeda) mengatur volume utama, musik, efek,
+getaran, dan kedipan lampu; tersimpan di `user://settings.cfg`. Seluruh menu bisa
+dipakai dengan stik: analog kiri/D-pad memilih, A/silang OK, B/bulat kembali.
+
+Getaran di Android dikirim lewat plugin proyek (`ControllerRumble.java`) karena
+Godot tidak menyediakannya di sana. Saat bermain dengan sentuhan, HP yang bergetar.
+
+`scripts/scares.gd` mengatur kejutan tanpa hantu: pintu membanting, semua api padam
+serentak, langkah berlari, dan lampu yang nyala-mati. Selalu ada cahaya dingin tipis
+supaya jalan tetap terlihat. Mematikan "Kedipan lampu" mengganti kedipan dengan
+redup, untuk pemain yang sensitif cahaya.
+
+Efek suara di `assets/audio/fx` dibuat oleh `python tools/build_sounds.py`.
+
 ## Save game
 
 Progres disimpan otomatis saat mulai, setiap 15 detik, setelah interaksi/puzzle,
@@ -302,6 +318,8 @@ godot --headless --path . --script tests/door_test.gd
 godot --headless --path . --script tests/save_game_test.gd
 godot --headless --path . --script tests/haunt_test.gd
 godot --headless --path . --script tests/updater_test.gd
+godot --headless --path . --script tests/atmosphere_test.gd
+godot --headless --path . --script tests/basement_scare_test.gd
 ```
 
 Uji visual: `tools/capture_preview.gd`, dengan display dan renderer OpenGL 3.

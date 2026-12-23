@@ -42,6 +42,14 @@ var ghost_seen := false
 var ghost_elapsed := -1.0
 const GHOST_DURATION := 8.5
 const CANDLE_ENERGY := 1.0
+const DOOR_OPEN := 1.62
+const Sounds = preload("res://scripts/sounds.gd")
+## Shadow-casting lights are expensive on phones and in browsers.
+var small_device := OS.has_feature("mobile") or OS.has_feature("web")
+var swing_doors: Array = []
+var lunge_at := -1.0
+var lunge_started := false
+var scare_light: OmniLight3D
 const Flame = preload("res://scripts/flame.gd")
 var player
 var hud
@@ -123,6 +131,7 @@ func _ready() -> void:
 	hud.touch.sprint_hold_changed.connect(func(pressed: bool):
 		player.touch_sprinting=pressed and player.input_enabled)
 	hud.pause_requested.connect(_toggle_pause)
+	hud.rumble_test_requested.connect(func(): haptics.play("ghost"))
 	player.interaction_requested.connect(_interact)
 	player.pause_requested.connect(_toggle_pause)
 	player.message_requested.connect(hud.show_message)
@@ -186,6 +195,13 @@ func _install_input() -> void:
 	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
 	trigger.axis_value = 1.0
 	InputMap.action_add_event("lighter", trigger)
+	# Godot's built-in menu actions let a stick move the selection but ship without
+	# any gamepad button for OK or Back.
+	for action in {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}:
+		var event := InputEventJoypadButton.new()
+		event.device = -1
+		event.button_index = {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}[action]
+		InputMap.action_add_event(action, event)
 
 ## Browsers release pointer lock on Esc without delivering the key to the game.
 func _web_lost_mouse() -> bool:
@@ -211,7 +227,7 @@ func _setup_environment() -> void:
 	env.background_color = Color(0.001, 0.002, 0.004)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.20, 0.25, 0.38)
-	env.ambient_light_energy = 0.42
+	env.ambient_light_energy = 0.46
 	# Thin blue haze: distant shapes stay readable silhouettes instead of black.
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.028, 0.036, 0.062)
@@ -354,6 +370,8 @@ func _build_map() -> void:
 		add_child(cabinet)
 		_collider_box(location + Vector3(0, 0.45, 0), Vector3(1.05, 0.9, 0.40))
 	decor_refs = Decor.build(self)
+	for spot in [Vector3(0, 0, -13), Vector3(-12, 0, -13), Vector3(12, 0, -29), Vector3(0, 0, -33)]:
+		swing_doors.append(_make_swing_door(spot))
 
 func _make_book(id: String, location: Vector3) -> void:
 	var book := _interactable("book", location, Vector3(0.55, 0.22, 0.45))
@@ -486,6 +504,81 @@ func _make_candle(position: Vector3) -> void:
 	fire.visible = false
 	candle.add_child(fire)
 
+## A doorway across a corridor. It stands open; the player may close or open it.
+func _make_swing_door(centre: Vector3) -> StaticBody3D:
+	var frame := Props.wood(Color(0.5, 0.4, 0.32))
+	for side in [-1.0, 1.0]:
+		_box(centre + Vector3(side * 0.77, 1.5, 0), Vector3(0.46, 3.0, 0.12), wall_material)
+		Props.box(self, Vector3(0.07, 2.24, 0.18), centre + Vector3(side * 0.555, 1.12, 0), frame)
+	_box(centre + Vector3(0, 2.62, 0), Vector3(1.08, 0.76, 0.12), wall_material)
+	Props.box(self, Vector3(1.18, 0.08, 0.18), centre + Vector3(0, 2.25, 0), frame)
+	var hinge := Node3D.new()
+	hinge.position = centre + Vector3(-0.52, 0, 0)
+	hinge.rotation.y = DOOR_OPEN
+	add_child(hinge)
+	var body := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.04, 2.18, 0.07)
+	collision.shape = shape
+	collision.position = Vector3(0.52, 1.09, 0)
+	body.add_child(collision)
+	var leaf := _visual_exact("door", Vector3(1.04, 2.18, 0.07))
+	leaf.position.x = 0.52
+	body.add_child(leaf)
+	body.set_meta("kind", "swing_door")
+	body.set_meta("hinge_node", hinge)
+	body.set_meta("open", true)
+	body.set_meta("centre", centre)
+	hinge.add_child(body)
+	return body
+
+func swing_door(door: StaticBody3D, open: bool, slam := false) -> void:
+	if door.get_meta("busy", false) or door.get_meta("open") == open:
+		return
+	door.set_meta("busy", true)
+	door.set_meta("open", open)
+	var hinge: Node3D = door.get_meta("hinge_node")
+	var centre: Vector3 = door.get_meta("centre")
+	# Swing away from whoever pushes it.
+	var angle := 0.0
+	if open:
+		angle = DOOR_OPEN if player.position.z > centre.z else -DOOR_OPEN
+	var seconds := 0.13 if slam else (1.0 if open else 0.62)
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	tween.tween_property(hinge, "rotation:y", angle, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN if slam else Tween.EASE_IN_OUT)
+	tween.tween_callback(func(): door.set_meta("busy", false))
+	if slam:
+		tween.tween_callback(slam_impact.bind(centre + Vector3(0, 1.2, 0), "door_slam"))
+	else:
+		Sounds.play_at(self, centre + Vector3(0, 1.1, 0), "door_open" if open else "door_close", 0.0, randf_range(0.94, 1.05))
+		haptics.play("door")
+
+## Noise, camera jolt and rumble, all fading with distance.
+func slam_impact(position: Vector3, kind: String) -> void:
+	Sounds.play_at(self, position, kind, 6.0, randf_range(0.93, 1.03), 60.0)
+	var closeness := clampf(1.0 - player.global_position.distance_to(position) / 14.0, 0.15, 1.0)
+	player.jolt = maxf(player.jolt, closeness)
+	haptics.play("slam")
+
+func _open_gate(gate: StaticBody3D, animated: bool) -> void:
+	if not is_instance_valid(gate) or gate.is_queued_for_deletion():
+		return
+	# The bars stay in the house, folded back against the wall.
+	var along_x := gate == north_gate
+	var hinge := Node3D.new()
+	hinge.position = gate.position + (Vector3(-0.94, -1.2, 0) if along_x else Vector3(0, -1.2, -0.94))
+	add_child(hinge)
+	var bars: Node3D = gate.get_child(1)
+	bars.reparent(hinge, true)
+	gate.queue_free()
+	var angle := 1.5 if along_x else 1.5
+	if not animated:
+		hinge.rotation.y = angle
+		return
+	Sounds.play_at(self, hinge.global_position + Vector3(0, 1.2, 0), "gate_open", 3.0, 0.95 if along_x else 1.05, 45.0)
+	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_STOP).tween_property(hinge, "rotation:y", angle, 1.6).set_trans(Tween.TRANS_SINE)
+
 func _make_exit(position: Vector3) -> void:
 	_box(position + Vector3(-0.83, 1.5, 0), Vector3(0.34, 3, 0.18), wall_material)
 	_box(position + Vector3(0.83, 1.5, 0), Vector3(0.34, 3, 0.18), wall_material)
@@ -551,9 +644,33 @@ func _input(event: InputEvent) -> void:
 	if hud != null and hud.new_game_dialog.visible: return
 	var updater=get_node_or_null("/root/GameUpdater")
 	if updater!=null and updater.panel.visible: return
+	if hud != null and _menu_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("pause_game"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
+
+## Back closes the innermost layer first: settings, then a note, then the pause menu.
+func _menu_input(event: InputEvent) -> bool:
+	var back := event.is_action_pressed("ui_cancel")
+	if hud.settings_panel.visible:
+		if back or event.is_action_pressed("pause_game"):
+			hud.close_settings()
+			return true
+	elif back and event is InputEventJoypadButton:
+		if hud.note_panel.visible:
+			_interact()
+			return true
+		if started and get_tree().paused and not chapter_finished:
+			_toggle_pause()
+			return true
+	if hud.menu.visible or hud.settings_panel.visible:
+		for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_accept"]:
+			if event.is_action_pressed(action):
+				hud.ensure_menu_focus()
+				break
+	return false
 
 func _process(delta: float) -> void:
 	if not started or get_tree().paused:
@@ -573,8 +690,8 @@ func _process(delta: float) -> void:
 	player.touch_move = hud.touch.move_vector if hud.touch_enabled else Vector2.ZERO
 	player.touch_look += hud.touch.look_delta
 	hud.touch.look_delta = Vector2.ZERO
-	var ambient_target := 0.30 if first_candle_lit else (0.36 if player.lighter.state != 0 else 0.42)
-	atmosphere.ambient_light_energy = move_toward(atmosphere.ambient_light_energy, ambient_target, delta * 0.018)
+	var ambient_target := 0.44 if scares.dark_time > 0.0 else 0.38 if first_candle_lit else (0.42 if player.lighter.state != 0 else 0.46)
+	atmosphere.ambient_light_energy = move_toward(atmosphere.ambient_light_energy, ambient_target, delta * (0.3 if scares.dark_time > 0.0 else 0.018))
 	chapter_time += delta
 	music.haunting = ghost_elapsed >= 0.0
 	music.sfx_duck_db = 4.0 if player.audio.is_ghost_playing() else 0.0
@@ -646,12 +763,14 @@ func _update_candles() -> void:
 			var light: OmniLight3D = child.get_node("CandleLight")
 			var seed: float = child.position.x * 7.0 + child.position.z
 			light.light_energy = CANDLE_ENERGY * (1.0 + sin(time * 13.0 + seed) * 0.05 + sin(time * 29.0 + seed * 2.0) * 0.035)
+			# The source wanders with the flame, so the shadows breathe with it.
+			light.position = Vector3(sin(time * 7.3 + seed) * 0.007, 0.27 + sin(time * 9.1 + seed) * 0.006, cos(time * 6.1 + seed) * 0.007)
 			lit.append([player.global_position.distance_to(child.global_position), light])
 		elif child is StaticBody3D and child.get_meta("kind", "") == "candle":
 			child.get_node("CandleLight").shadow_enabled = false
 	lit.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
 	for index in lit.size():
-		lit[index][1].shadow_enabled = index < 2 and lit[index][0] < 12.0
+		lit[index][1].shadow_enabled = index < (1 if small_device else 2) and lit[index][0] < 12.0
 
 func _make_ghost() -> void:
 	for id in ["ghost", "zombie", "resident_body", "creeping_flesh", "flyboy", "doll_head"]:
@@ -694,6 +813,9 @@ func _start_haunt(variant: int = 0) -> void:
 	ghost_elapsed = 0.0
 	haunt_duration = director.duration()
 	active_ghost = variant
+	# Sometimes it does not fade away at the end.
+	lunge_started = false
+	lunge_at = haunt_duration - 1.2 if variant in [0, 1, 3, 4] and director.rng.randf() < 0.6 else -1.0
 	ghost = ghost_variants[variant]
 	ghost.visible = true
 	# Place in a clear line of sight, rather than through walls after a corner.
@@ -741,15 +863,71 @@ func _advance_ghost(delta: float) -> void:
 		ghost_caused_blackout=true
 		_begin_blackout(director.blackout_duration())
 	var alpha := minf(ghost_elapsed / 0.3, 1.0) * clampf((haunt_duration - ghost_elapsed) / 1.2, 0.0, 1.0)
+	if lunge_at > 0.0 and ghost_elapsed >= lunge_at and ghost_elapsed < haunt_duration:
+		if lunge_started or _can_lunge():
+			_lunge(ghost_elapsed - lunge_at)
+			return
+		lunge_at = -1.0
 	apparitions[active_ghost].set_fade(alpha)
 	_move_ghost(delta)
+	player.audio.haunt_voice(delta, ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0), active_ghost)
 	player.audio.ghost_player.global_position = ghost.global_position + Vector3(0, 1.1 if active_ghost != 2 else 0.25, 0)
 	if ghost_elapsed >= haunt_duration:
+		_end_lunge()
 		ghost_elapsed = -1.0
 		ghost.visible = false
 		player.audio.finish_ghost()
 		haunt_cooldown = director.cooldown()
 		player.lighter.set_haunted(false)
+
+func _can_lunge() -> bool:
+	if hud.note_panel.visible or player.climbing or unconscious or not player.input_enabled:
+		return false
+	var eye: Vector3 = player.camera.global_position
+	var ahead: Vector3 = -player.global_basis.z
+	var query := PhysicsRayQueryParameters3D.create(eye, eye + ahead * 1.3)
+	query.exclude = [player.get_rid()]
+	query.collision_mask = 1
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+## A held breath of darkness, then its face fills the view.
+func _lunge(t: float) -> void:
+	if not lunge_started:
+		lunge_started = true
+		ghost.visible = false
+		if scares != null: scares.cut_lights(1.0)
+		player.audio.finish_ghost()
+	if t < 0.32:
+		return
+	if t > 0.98:
+		ghost.visible = false
+		_end_lunge()
+		return
+	if not ghost.visible:
+		ghost.visible = true
+		Sounds.play(self, "sting", 6.0, randf_range(0.94, 1.04))
+		Sounds.play_at(self, player.camera.global_position - player.global_basis.z * 0.7, "voice_ghost", 4.0, randf_range(0.8, 1.2))
+		player.jolt = 1.0
+		haptics.play("lunge")
+		if scare_light == null:
+			scare_light = OmniLight3D.new()
+			scare_light.light_color = Color(0.75, 0.85, 1.0)
+			scare_light.omni_range = 2.4
+			player.camera.add_child(scare_light)
+			scare_light.position = Vector3(0.1, 0.25, -0.15)
+	var rush := smoothstep(0.32, 0.45, t)
+	var ahead: Vector3 = -player.global_basis.z
+	var shiver := Vector3(sin(t * 97.0), sin(t * 71.0) * 0.6, 0) * 0.014
+	ghost.position = player.global_position + ahead * lerpf(1.25, 0.72, rush) + player.global_basis * shiver
+	ghost.rotation.y = player.rotation.y
+	scare_light.light_energy = 0.9 + sin(t * 83.0) * 0.25
+	apparitions[active_ghost].advance(0.05, 0.0)
+	apparitions[active_ghost].set_fade(1.0)
+	player.camera.fov = lerpf(72.0, 62.0, rush)
+
+func _end_lunge() -> void:
+	if scare_light != null: scare_light.light_energy = 0.0
+	player.camera.fov = 72.0
 
 ## It comes toward the player, stopping at arm's length and never through a wall.
 func _move_ghost(delta: float) -> void:
@@ -820,6 +998,7 @@ func _interact() -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		"fuse":
 			chapter.has_fuse = true
+			Sounds.play_at(self, target.global_position, "pickup", 0.0)
 			target.queue_free()
 			hud.show_message("Sekring ditemukan. Kembali ke panel di dekat pintu masuk.")
 		"fusebox":
@@ -827,32 +1006,43 @@ func _interact() -> void:
 				hud.show_message("Sekring putus. Cari penggantinya di ujung gudang barat, lewat ruang saksi.")
 			elif not chapter.power_on:
 				chapter.power_on = true
-				power_gate.queue_free()
-				north_gate.queue_free()
+				Sounds.play_at(self, target.global_position, "power_up", 4.0)
+				_open_gate(power_gate, true)
+				_open_gate(north_gate, true)
 				for light in emergency_lights:
 					light.visible = true
 				hud.show_message("Panel menyala. Pintu arsip timur terbuka. Cari tiga kesaksian untuk peti kunci.")
 			else:
 				hud.show_message("Lampu darurat aktif. Tiga kesaksian menyimpan urutan angka peti.")
 		"power_gate":
+			Sounds.play_at(self, target.global_position, "door_locked", 2.0)
 			hud.show_message("Pintu terkunci listrik. Pasang sekring di panel dekat pintu masuk.")
+		"swing_door":
+			swing_door(target, not target.get_meta("open"))
 		"dial":
 			var index: int = target.get_meta("index")
 			chapter.turn_dial(index)
 			target.get_node("Digit").text = str(chapter.digits[index])
+			Sounds.play_at(self, target.global_position, "dial", 2.0, randf_range(0.95, 1.06))
 		"chest":
+			var had_key: bool = chapter.has_key
 			var result: String = chapter.open_chest()
+			Sounds.play_at(self, target.global_position, "chest_open" if chapter.has_key and not had_key else "door_locked", 0.0, 1.0 if chapter.has_key else 1.4)
 			has_key = chapter.has_key
 			hud.show_message(result)
 		"door":
 			if not chapter.has_key:
+				Sounds.play_at(self, target.global_position, "door_locked", 2.0)
 				hud.show_message("Pintu arsip terkunci. Kuncinya ada di peti ruang pengelola di jalur barat.")
 			else:
+				Sounds.play(menu_audio, "door_open", 2.0)
 				_finish_chapter()
 
 	_save_progress()
 
 func _target_description(target: StaticBody3D) -> String:
+	if target.get_meta("kind") == "swing_door":
+		return "Tutup pintu" if target.get_meta("open") else "Buka pintu"
 	var descriptions := {"lighter":"Ambil korek","book":"Baca catatan","key":"Ambil kunci","door":"Buka pintu arsip","fuse":"Ambil sekring","fusebox":"Periksa panel listrik","power_gate":"Periksa pintu listrik","dial":"Putar angka peti","chest":"Buka peti kunci"}
 	return descriptions.get(str(target.get_meta("kind")),"Periksa")
 
@@ -899,14 +1089,31 @@ func _show_chapter_ending(title: String, body: String, button: String) -> void:
 	_save_progress()
 
 func pick_up_lighter() -> void:
+	Sounds.play_at(self, player.global_position + Vector3(0, 1.2, 0), "pickup", 0.0)
 	player.lighter.acquire()
 	if is_instance_valid(lighter_pickup):
 		lighter_pickup.queue_free()
 	_save_progress()
 	hud.show_message("Korek ditemukan. Periksa panel dekat pintu masuk dan catatan di ruang sebelah kiri.")
 
+## Every flame dies at once. Returns how many candles were burning.
+func snuff_everything() -> int:
+	var count := 0
+	for child in get_children():
+		if child is StaticBody3D and child.get_meta("kind", "") == "candle" and child.get_meta("lit"):
+			count += 1
+			child.set_meta("lit", false)
+			child.get_node("CandleLight").visible = false
+			child.get_node("Flame").visible = false
+	lit_candles -= count
+	if player.lighter.is_lit():
+		player.lighter.extinguish("presence")
+	_save_progress()
+	return count
+
 func _set_candle(candle: StaticBody3D, lit: bool) -> void:
 	if candle.get_meta("lit") == lit: return
+	Sounds.play_at(self, candle.global_position + Vector3(0, 0.25, 0), "flame_on" if lit else "flame_out", -3.0, 0.9)
 	if lit:
 		first_candle_lit = true
 	candle.set_meta("lit", lit)
@@ -929,6 +1136,7 @@ func _refresh_save_menu() -> void:
 func _start_requested() -> void:
 	if not started and not saved_progress.is_empty():
 		hud.new_game_dialog.popup_centered()
+		hud.new_game_dialog.get_cancel_button().grab_focus()
 		return
 	begin_game()
 
@@ -987,8 +1195,8 @@ func _restore_world(data: Dictionary) -> void:
 	if player.lighter.state != 0 and is_instance_valid(lighter_pickup): lighter_pickup.queue_free()
 	if chapter.has_fuse and is_instance_valid(fuse_pickup): fuse_pickup.queue_free()
 	if chapter.power_on:
-		if is_instance_valid(power_gate): power_gate.queue_free()
-		if is_instance_valid(north_gate): north_gate.queue_free()
+		_open_gate(power_gate, false)
+		_open_gate(north_gate, false)
 		for light in emergency_lights: light.visible = true
 	first_candle_lit = data.first_candle
 	ghost_seen = data.ghost_seen

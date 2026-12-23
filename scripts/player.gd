@@ -51,6 +51,8 @@ var left_hand_blend := 0.0
 var wick_anchor: Marker3D
 var uses_military := false
 var climbing := false
+## Camera shock from slams and lunges, 1 = strongest; fades by itself.
+var jolt := 0.0
 
 func _ready() -> void:
 	var shape := CollisionShape3D.new()
@@ -74,6 +76,9 @@ func _ready() -> void:
 	add_child(audio)
 	lighter.strike.connect(audio.play_lighter)
 	lighter.strike.connect(func(_failed: bool): lighter_rig.strike())
+	lighter_rig.part_moved.connect(audio.play_lighter_part)
+	lighter.ignited.connect(func(): audio.play_lighter_part("flame_on"))
+	lighter.extinguished.connect(func(_reason: String): audio.play_lighter_part("flame_out"))
 	lighter.extinguished.connect(_on_extinguished)
 	lighter.strike.connect(_on_strike)
 	lighter.ignited.connect(func(): haptic_requested.emit("ignite"))
@@ -314,7 +319,11 @@ func _update_flame(delta: float) -> void:
 	var offset := Vector3(sin(elapsed * 31.0), cos(elapsed * 26.0), 0) * shake
 	view_rig.position = offset
 	view_rig.rotation.z = 0.0
-	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0)
+	jolt = move_toward(jolt, 0.0, delta * 1.6)
+	var shock := jolt * jolt
+	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0) + sin(elapsed * 53.0) * shock * 0.035
+	camera.h_offset = sin(elapsed * 61.0) * shock * 0.03
+	camera.v_offset = sin(elapsed * 47.0) * shock * 0.035
 	var left_target := Vector3.ZERO
 	lighter_rig.advance(delta, lighter.state, lighter.ignition_progress(), lighter.holding)
 	if lighter.state == Lighter.State.IGNITING:
@@ -344,7 +353,8 @@ func _update_flame(delta: float) -> void:
 ## Both lights sit in the flame, so the room and the fingers are lit from it.
 func _place_flame_lights() -> void:
 	var source := camera.to_local(flame_visual.global_position) + Vector3(0, 0.014, 0)
-	flame_light.position = source
+	# The flame leans and stretches; its shadows move with it.
+	flame_light.position = source + Vector3(sin(elapsed * 8.3) * 0.004, sin(elapsed * 12.7) * 0.004, cos(elapsed * 6.9) * 0.004)
 	hand_fill.position = source + Vector3(-0.015, 0.035, 0.05)
 
 func _on_strike(failed: bool) -> void:

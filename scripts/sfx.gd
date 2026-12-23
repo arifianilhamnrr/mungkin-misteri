@@ -1,5 +1,9 @@
 extends Node3D
 ## One-shot foley. Cadence follows actual displacement, never held movement buttons.
+const Sounds = preload("res://scripts/sounds.gd")
+const Settings = preload("res://scripts/settings.gd")
+## Each apparition has its own voice, layered under the recorded scream.
+const VOICES := ["voice_ghost", "voice_zombie", "voice_resident_body", "voice_creeping_flesh", "voice_flyboy", "voice_doll_head"]
 signal cue_played(clip: String, side: int, pitch: float, volume_db: float)
 const STEP_START_DISTANCE := 0.18
 const WALK_STEP_DISTANCE := 0.73
@@ -8,6 +12,8 @@ var left_foot: AudioStreamPlayer3D
 var right_foot: AudioStreamPlayer3D
 var lighter_player: AudioStreamPlayer3D
 var ghost_player: AudioStreamPlayer3D
+var voice_player: AudioStreamPlayer3D
+var moan_wait := 0.0
 var rng := RandomNumberGenerator.new()
 var clips: Dictionary = {}
 var next_foot := -1
@@ -21,6 +27,7 @@ var ghost_fade: Tween
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	rng.randomize()
+	Settings.ensure()
 	for prefix in ["step_left_", "step_right_", "ghost_"]:
 		for i in 3:
 			_load_clip(prefix + str(i))
@@ -33,6 +40,11 @@ func _ready() -> void:
 	ghost_player.max_distance = 18
 	ghost_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 	ghost_player.unit_size = 4.0
+	voice_player = _make_player("ApparitionThroat", Vector3.ZERO, 1.2)
+	voice_player.top_level = true
+	voice_player.max_distance = 20
+	voice_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	voice_player.unit_size = 4.5
 
 func _load_clip(id: String) -> void:
 	var path := "res://assets/audio/sfx/" + id + ".wav"
@@ -48,6 +60,7 @@ func _make_player(id: String, position: Vector3, pan: float) -> AudioStreamPlaye
 	speaker.panning_strength = pan
 	speaker.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
 	speaker.max_polyphony = 1
+	speaker.bus = "Effects"
 	add_child(speaker)
 	return speaker
 
@@ -103,15 +116,41 @@ func play_ghost(world_position: Vector3, monster_variant: int = 0) -> void:
 	var index := _choose(previous_ghost)
 	previous_ghost = index
 	var pitch := rng.randf_range(0.93, 1.05) - (0.05 if monster_variant == 2 else 0.0)
-	_play(ghost_player, "ghost_" + str(index), 0, pitch, rng.randf_range(-12, -10))
+	# The recorded scream leads for the two screaming ghosts and hides under the rest.
+	var level := rng.randf_range(-12, -10) - (0.0 if monster_variant in [0, 1] else 7.0)
+	_play(ghost_player, "ghost_" + str(index), 0, pitch, level)
+	_speak(world_position, monster_variant, -3.0)
+
+func _speak(world_position: Vector3, variant: int, volume: float) -> void:
+	voice_player.global_position = world_position
+	voice_player.stream = Sounds.get_stream(VOICES[clampi(variant, 0, VOICES.size() - 1)])
+	voice_player.pitch_scale = rng.randf_range(0.92, 1.07)
+	voice_player.volume_db = volume
+	if voice_player.stream != null:
+		voice_player.play()
+	moan_wait = rng.randf_range(3.2, 4.6)
+
+## While it is near, it keeps breathing, clicking or giggling in its own voice.
+func haunt_voice(delta: float, world_position: Vector3, variant: int) -> void:
+	voice_player.global_position = world_position
+	moan_wait -= delta
+	if moan_wait <= 0.0 and not voice_player.playing:
+		_speak(world_position, variant, -6.0)
+
+## Mechanical and flame sounds of the lighter in the hand.
+func play_lighter_part(kind: String) -> void:
+	var level: float = {"lid_open": -2.0, "lid_close": -1.0, "flint": -6.0, "flame_on": -5.0, "flame_out": -5.0}.get(kind, -4.0)
+	Sounds.play_at(self, lighter_player.global_position, kind, level, rng.randf_range(0.96, 1.05))
 
 func finish_ghost() -> void:
-	if not ghost_player.playing:
+	if not ghost_player.playing and not voice_player.playing:
 		return
 	if ghost_fade != null and ghost_fade.is_valid():
 		ghost_fade.kill()
 	ghost_fade = create_tween()
 	ghost_fade.tween_property(ghost_player, "volume_db", -48.0, 0.65)
+	ghost_fade.parallel().tween_property(voice_player, "volume_db", -48.0, 0.65)
+	ghost_fade.parallel().tween_callback(voice_player.stop).set_delay(0.7)
 	ghost_fade.tween_callback(ghost_player.stop)
 
 func is_ghost_playing() -> bool:
@@ -119,14 +158,14 @@ func is_ghost_playing() -> bool:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PAUSED or what == NOTIFICATION_UNPAUSED:
-		for speaker in [left_foot, right_foot, lighter_player, ghost_player]:
+		for speaker in [left_foot, right_foot, lighter_player, ghost_player, voice_player]:
 			if is_instance_valid(speaker):
 				speaker.stream_paused = what == NOTIFICATION_PAUSED
 	if what == NOTIFICATION_PAUSED:
 		reset_stride()
 
 func _exit_tree() -> void:
-	for speaker in [left_foot, right_foot, lighter_player, ghost_player]:
+	for speaker in [left_foot, right_foot, lighter_player, ghost_player, voice_player]:
 		if is_instance_valid(speaker):
 			speaker.stop()
 			speaker.stream = null
