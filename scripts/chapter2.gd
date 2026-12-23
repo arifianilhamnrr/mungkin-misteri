@@ -12,6 +12,7 @@ var last_safe := START
 var region: NavigationRegion3D
 var navigation_map: RID
 var service_links: Array[NavigationLink3D] = []
+var view := preload("res://scripts/visible_zones.gd").new()
 
 func _ready() -> void:
 	super._ready()
@@ -36,6 +37,7 @@ func _build_map() -> void:
 	_source_door("Object_254",[],"authored_door")
 	_source_door("Object_241",["Object_243"],"authored_door")
 	_source_door("Object_246",["Object_248"],"archive_exit")
+	view.setup(authored_map)
 	for mesh in authored_map.get_children():
 		if mesh is MeshInstance3D and mesh.get_meta("water",false): water_meshes.append(mesh)
 	region = NavigationRegion3D.new()
@@ -360,6 +362,13 @@ func _boards(a: Vector3, b: Vector3, width: float) -> void:
 	for x in [-width*.4,width*.4]:
 		Props.box(root,Vector3(.07,.09,length),Vector3(x,-.09,0),Props.iron())
 
+func _movable() -> Array:
+	var nodes := super._movable()
+	nodes.append(authored_map)
+	for child in get_children():
+		if str(child.name).ends_with("_Hinge"): nodes.append(child)
+	return nodes
+
 ## Steps ring on the stairs and the catwalk.
 func _step_on_metal(clip: String, _side: int, pitch: float, _volume: float) -> void:
 	if not clip.begins_with("step_"): return
@@ -386,6 +395,7 @@ func _make_ghost() -> void:
 
 func _process(delta: float) -> void:
 	super._process(delta)
+	view.update(player.position)
 	if not started or get_tree().paused: return
 	if chapter.drain_remaining >= 0 and not chapter.drained:
 		if chapter.advance(delta):

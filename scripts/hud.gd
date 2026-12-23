@@ -10,7 +10,13 @@ signal lighter_hold_changed(pressed: bool)
 signal pause_requested
 const Sounds = preload("res://scripts/sounds.gd")
 const Settings = preload("res://scripts/settings.gd")
+const Quality = preload("res://scripts/quality.gd")
 signal rumble_test_requested
+signal quality_changed
+var keeper
+var fps_label: Label
+var fps_wait := 0.0
+var rumble_report: Label
 var settings_panel: Control
 var settings_button: Button
 var settings_first: Control
@@ -102,6 +108,11 @@ func _ready() -> void:
 	blackout.color=Color(0,0,0,0)
 	blackout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(blackout)
+	fps_label = _label("", 15, Color(0.70, 0.86, 0.62))
+	fps_label.position = Vector2(118, 26)
+	fps_label.add_theme_color_override("font_shadow_color", Color.BLACK)
+	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(fps_label)
 	_build_menu(canvas)
 	_build_settings(canvas)
 	_build_note(canvas)
@@ -267,29 +278,37 @@ func _build_settings(canvas: Control) -> void:
 	frame.custom_minimum_size.x = 724
 	center.add_child(frame)
 	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 12)
+	stack.add_theme_constant_override("separation", 6)
 	frame.add_child(stack)
-	var title := _label("Pengaturan", 42, Color(0.88, 0.85, 0.78))
+	var title := _label("Pengaturan", 34, Color(0.88, 0.85, 0.78))
 	title.add_theme_font_override("font", UISkin.heading_font())
 	stack.add_child(title)
 	stack.add_child(UISkin.divider())
 	for row in [["VOLUME UTAMA", "master", 1.5], ["MUSIK & SUASANA", "music", 1.0], ["EFEK SUARA", "effects", 1.0]]:
 		_volume_row(stack, row[0], row[1], row[2])
 	_toggle_row(stack, "GETARAN STIK / HP", "rumble")
+	_button_row(stack, "CEK STIK", "TES GETARAN", func(): rumble_test_requested.emit())
+	rumble_report = _label("", 15, Color("d8c79f"))
+	rumble_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rumble_report.custom_minimum_size.x = 660
+	rumble_report.visible = false
+	stack.add_child(rumble_report)
+	_quality_row(stack)
+	_toggle_row(stack, "TAMPILKAN FPS", "show_fps")
 	_toggle_row(stack, "KEDIPAN LAMPU", "flicker")
 	var hint := _label("Stik: atas/bawah memilih, kiri/kanan mengubah.", 16, Color("b9ad98"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stack.add_child(hint)
 	var back := Button.new()
 	back.text = "KEMBALI"
-	back.custom_minimum_size.y = 62
+	back.custom_minimum_size.y = 52
 	UISkin.decorate_button(back)
 	back.pressed.connect(close_settings)
 	stack.add_child(back)
 
 func _row(stack: Control, text: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 50
+	row.custom_minimum_size.y = 44
 	row.add_theme_constant_override("separation", 18)
 	var label := _label(text, 20, Color(0.86, 0.82, 0.74))
 	label.custom_minimum_size.x = 250
@@ -343,7 +362,7 @@ func _toggle_row(stack: Control, text: String, key: String) -> void:
 	button.button_pressed = Settings.values[key]
 	button.text = "NYALA" if button.button_pressed else "MATI"
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.custom_minimum_size.y = 48
+	button.custom_minimum_size.y = 42
 	UISkin.decorate_button(button, true)
 	button.toggled.connect(func(on: bool):
 		Settings.set_value(key, on)
@@ -353,7 +372,43 @@ func _toggle_row(stack: Control, text: String, key: String) -> void:
 	row.add_child(button)
 	_mark_focus(row, button)
 
+func _button_row(stack: Control, text: String, caption: String, action: Callable) -> Button:
+	var row := _row(stack, text)
+	var button := Button.new()
+	button.text = caption
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size.y = 42
+	UISkin.decorate_button(button, true)
+	button.pressed.connect(action)
+	row.add_child(button)
+	_mark_focus(row, button)
+	return button
+
+func _quality_row(stack: Control) -> void:
+	var caption := func() -> String:
+		var chosen: int = Settings.values.graphics
+		return "OTOMATIS (%s)" % Quality.NAMES[Quality.automatic()] if chosen == 0 else Quality.NAMES[chosen - 1]
+	var button := _button_row(stack, "KUALITAS GAMBAR", caption.call(), func(): pass)
+	button.name = "graphics"
+	button.pressed.connect(func():
+		Settings.set_value("graphics", (Settings.values.graphics + 1) % 4)
+		button.text = caption.call()
+		Sounds.play(self, "dial", 0.0)
+		quality_changed.emit())
+
+func show_rumble_report(text: String) -> void:
+	rumble_report.text = text
+	rumble_report.visible = not text.is_empty()
+
+func _update_fps(delta: float) -> void:
+	fps_label.visible = Settings.values.show_fps and keeper != null
+	fps_wait -= delta
+	if fps_label.visible and fps_wait <= 0.0:
+		fps_wait = 0.5
+		fps_label.text = keeper.report()
+
 func open_settings() -> void:
+	rumble_report.visible = false
 	settings_panel.visible = true
 	settings_first.grab_focus()
 
@@ -482,6 +537,7 @@ func update_lighter(lighter, _speed: float) -> void:
 	hold_track.value = 100.0 * lighter.ignition_progress()
 
 func _process(delta: float) -> void:
+	_update_fps(delta)
 	if note_panel.visible:
 		var scroll := clampf(Input.get_axis("look_up", "look_down") + Input.get_axis("ui_up", "ui_down"), -1.0, 1.0)
 		note_scroll.scroll_vertical += roundi(scroll * 420.0 * delta)

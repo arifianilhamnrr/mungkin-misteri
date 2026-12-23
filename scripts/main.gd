@@ -45,7 +45,8 @@ const CANDLE_ENERGY := 1.0
 const DOOR_OPEN := 1.62
 const Sounds = preload("res://scripts/sounds.gd")
 ## Shadow-casting lights are expensive on phones and in browsers.
-var small_device := OS.has_feature("mobile") or OS.has_feature("web")
+var candles: Array[StaticBody3D] = []
+var keeper
 var swing_doors: Array = []
 var lunge_at := -1.0
 var lunge_started := false
@@ -67,6 +68,9 @@ var furniture_material: StandardMaterial3D
 var current_target: StaticBody3D
 var lit_candles := 0
 const Chapter = preload("res://scripts/chapter.gd")
+const Batcher = preload("res://scripts/batcher.gd")
+const Quality = preload("res://scripts/quality.gd")
+const FrameKeeper = preload("res://scripts/frame_keeper.gd")
 var chapter = Chapter.new()
 var chapter_time := 0.0
 var chapter_finished := false
@@ -93,6 +97,11 @@ func _ready() -> void:
 	furniture_material.albedo_color = Color(0.10, 0.075, 0.055)
 	furniture_material.roughness = 0.94
 	_build_map()
+	Batcher.run(self, _movable())
+	Batcher.join_parts(self)
+	for child in get_children():
+		if child is StaticBody3D and child.get_meta("kind", "") == "candle":
+			candles.append(child)
 	player = Player.new()
 	player.name = "Player"
 	player.process_mode = Node.PROCESS_MODE_PAUSABLE
@@ -121,6 +130,15 @@ func _ready() -> void:
 	scares.lamps = decor_refs.get("lamps", [])
 	scares.chair = decor_refs.get("chair")
 	add_child(scares)
+	keeper = FrameKeeper.new()
+	add_child(keeper)
+	keeper.struggling_changed.connect(_apply_quality)
+	hud.keeper = keeper
+	hud.quality_changed.connect(func():
+		Quality.struggling = false
+		_apply_quality()
+		keeper.restart())
+	_apply_quality()
 	hud.start_requested.connect(_start_requested)
 	hud.new_game_confirmed.connect(begin_game)
 	hud.continue_requested.connect(_continue_game)
@@ -136,7 +154,7 @@ func _ready() -> void:
 	hud.touch.sprint_hold_changed.connect(func(pressed: bool):
 		player.touch_sprinting=pressed and player.input_enabled)
 	hud.pause_requested.connect(_toggle_pause)
-	hud.rumble_test_requested.connect(func(): haptics.play("ghost"))
+	hud.rumble_test_requested.connect(func(): hud.show_rumble_report(haptics.test()))
 	player.interaction_requested.connect(_interact)
 	player.pause_requested.connect(_toggle_pause)
 	player.message_requested.connect(hud.show_message)
@@ -224,6 +242,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and input_profile.kind == "keyboard":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+## Nodes that scripts swing, drop or hide; everything else is joined into large meshes.
+func _movable() -> Array:
+	var nodes: Array = []
+	for value in decor_refs.values():
+		if value is Array: nodes.append_array(value)
+		else: nodes.append(value)
+	for door in swing_doors:
+		nodes.append(door.get_meta("hinge_node"))
+	return nodes
+
+func _apply_quality() -> void:
+	Quality.apply(get_viewport())
+	Quality.simplify(self)
+	Quality.limit_lights(self)
+	Quality.limit_distance(self)
+	player.flame_light.shadow_enabled = Quality.flame_shadow()
+	scares.motes.amount = [30, 60, 90][Quality.level()]
 
 func _setup_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -769,19 +805,19 @@ func _notification(what: int) -> void:
 func _update_candles() -> void:
 	var lit: Array = []
 	var time := Time.get_ticks_msec() * 0.001
-	for child in get_children():
-		if child is StaticBody3D and child.get_meta("kind", "") == "candle" and child.get_meta("lit"):
+	for child in candles:
+		if child.get_meta("lit"):
 			var light: OmniLight3D = child.get_node("CandleLight")
 			var seed: float = child.position.x * 7.0 + child.position.z
 			light.light_energy = CANDLE_ENERGY * (1.0 + sin(time * 13.0 + seed) * 0.05 + sin(time * 29.0 + seed * 2.0) * 0.035)
 			# The source wanders with the flame, so the shadows breathe with it.
 			light.position = Vector3(sin(time * 7.3 + seed) * 0.007, 0.27 + sin(time * 9.1 + seed) * 0.006, cos(time * 6.1 + seed) * 0.007)
 			lit.append([player.global_position.distance_to(child.global_position), light])
-		elif child is StaticBody3D and child.get_meta("kind", "") == "candle":
+		else:
 			child.get_node("CandleLight").shadow_enabled = false
 	lit.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
 	for index in lit.size():
-		lit[index][1].shadow_enabled = index < (1 if small_device else 2) and lit[index][0] < 12.0
+		lit[index][1].shadow_enabled = index < Quality.candle_shadows() and lit[index][0] < 12.0
 
 func _make_ghost() -> void:
 	for id in ["ghost", "zombie", "resident_body", "creeping_flesh", "flyboy", "doll_head"]:

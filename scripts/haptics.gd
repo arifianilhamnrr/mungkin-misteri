@@ -18,7 +18,8 @@ func play(pattern: String) -> void:
 	var next_priority: int = priorities.get(pattern, 0)
 	if not pulses.is_empty() and next_priority < priority:
 		return
-	stop()
+	# No cancel here: over Bluetooth a cancel right before a pulse can swallow both.
+	pulses.clear()
 	current_pattern = pattern
 	priority = next_priority
 	pulse_requested.emit(pattern)
@@ -79,10 +80,33 @@ func _targets() -> Array:
 
 ## Godot has no controller rumble on Android; the game's own plugin supplies it.
 func _android_pad(weak: float, strong: float, seconds: float) -> void:
-	if OS.get_name() == "Android" and Engine.has_singleton("RumahUpdateInstaller"):
-		var plugin := Engine.get_singleton("RumahUpdateInstaller")
-		if plugin.has_java_method("vibrateController"):
-			plugin.vibrateController(weak, strong, int(seconds * 1000.0))
+	var plugin := _plugin("vibrateController")
+	if plugin == null:
+		return
+	var reached: int = plugin.vibrateController(weak, strong, int(seconds * 1000.0))
+	# Android gives no access to this pad's motors, so the device in the hands answers.
+	if reached == 0 and seconds > 0.0:
+		Input.vibrate_handheld(int(seconds * 1000.0), clampf(maxf(weak, strong), 0.1, 1.0))
+
+func _plugin(method: String) -> Object:
+	if OS.get_name() != "Android" or not Engine.has_singleton("RumahUpdateInstaller"):
+		return null
+	var plugin := Engine.get_singleton("RumahUpdateInstaller")
+	return plugin if plugin.has_java_method(method) else null
+
+## One long pulse on every pad, and a plain account of what the system answered.
+func test() -> String:
+	play("lunge")
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return "Belum ada stik yang tersambung."
+	if OS.get_name() == "Android":
+		var plugin := _plugin("describeControllers")
+		return plugin.describeControllers() if plugin != null else "Pemeriksa getaran tidak ada di versi ini."
+	var lines: Array = []
+	for pad in pads:
+		lines.append("%s: %s" % [Input.get_joy_name(pad), "motor ditemukan, getaran dikirim." if Input.has_joy_vibration(pad) else "sistem tidak menemukan motor getar."])
+	return "\n".join(lines)
 
 func stop() -> void:
 	for pad in _targets():

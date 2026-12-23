@@ -373,7 +373,7 @@ func _share_shadows() -> void:
 	for light in sources:
 		ranked.append([light.global_position.distance_to(game.player.global_position), light])
 	ranked.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
-	var budget := 1 if game.small_device else 3
+	var budget: int = game.Quality.lamp_shadows()
 	for index in ranked.size():
 		var light: OmniLight3D = ranked[index][1]
 		var wanted: bool = index < budget and ranked[index][0] < 9.0 and light.visible

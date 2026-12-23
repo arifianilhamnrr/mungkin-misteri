@@ -7,7 +7,8 @@ const PATH := "user://settings.cfg"
 const EFFECTS_GAIN_DB := 9.0
 const MUSIC_GAIN_DB := 7.0
 
-static var values := {"master": 1.0, "music": 0.8, "effects": 1.0, "rumble": true, "flicker": true}
+static var values := {"master": 1.0, "music": 0.8, "effects": 1.0, "rumble": true, "flicker": true,
+	"graphics": 0, "show_fps": false}
 static var ready := false
 
 static func ensure() -> void:

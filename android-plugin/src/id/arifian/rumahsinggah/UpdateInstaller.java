@@ -22,6 +22,8 @@ public final class UpdateInstaller extends GodotPlugin {
     @UsedByGodot public int vibrateController(float weak, float strong, int milliseconds) {
         return ControllerRumble.play(weak, strong, milliseconds);
     }
+    /** Plain-language answer for the settings screen: what Android offers for each pad. */
+    @UsedByGodot public String describeControllers() { return ControllerRumble.describe(); }
     @SuppressWarnings("deprecation")
     private Signature[] signatures(PackageInfo info) {
         if (Build.VERSION.SDK_INT >= 28) return info.signingInfo.getApkContentsSigners();

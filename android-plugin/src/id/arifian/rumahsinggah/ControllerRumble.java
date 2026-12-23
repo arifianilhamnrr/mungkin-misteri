@@ -22,24 +22,58 @@ final class ControllerRumble {
         return Math.max(1, Math.min(255, Math.round(strength * 255f)));
     }
 
+    /** Some pads list their motors under a second entry of the same product. */
+    private static boolean belongsToGamepad(InputDevice device) {
+        if (device == null || device.isVirtual()) return false;
+        if (isGamepad(device)) return true;
+        if (device.getVendorId() == 0) return false;
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice other = InputDevice.getDevice(id);
+            if (isGamepad(other) && other.getVendorId() == device.getVendorId() && other.getProductId() == device.getProductId()) return true;
+        }
+        return false;
+    }
+
     /** Returns how many gamepads accepted the request. */
     static int play(float weak, float strong, int milliseconds) {
         int reached = 0;
         boolean stop = milliseconds <= 0 || (weak <= 0f && strong <= 0f);
         for (int id : InputDevice.getDeviceIds()) {
             InputDevice device = InputDevice.getDevice(id);
-            if (!isGamepad(device)) continue;
+            if (!belongsToGamepad(device)) continue;
             try {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    if (dualMotor(device.getVibratorManager(), weak, strong, milliseconds, stop)) reached++;
-                } else if (single(device, Math.max(weak, strong), milliseconds, stop)) {
-                    reached++;
-                }
+                boolean played = Build.VERSION.SDK_INT >= 31
+                        && dualMotor(device.getVibratorManager(), weak, strong, milliseconds, stop);
+                if (played || single(device, Math.max(weak, strong), milliseconds, stop)) reached++;
             } catch (RuntimeException ignored) {
                 // A pad that disconnects mid-pulse must never take the game down.
             }
         }
         return reached;
+    }
+
+    static String describe() {
+        StringBuilder text = new StringBuilder();
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice device = InputDevice.getDevice(id);
+            if (!isGamepad(device)) continue;
+            int motors = 0;
+            try {
+                if (Build.VERSION.SDK_INT >= 31) motors = device.getVibratorManager().getVibratorIds().length;
+                if (motors == 0 && legacyVibrator(device) != null) motors = 1;
+            } catch (RuntimeException ignored) { }
+            if (text.length() > 0) text.append('\n');
+            text.append(device.getName()).append(String.format(" [%04x:%04x, Android %s]: ", device.getVendorId(), device.getProductId(), Build.VERSION.RELEASE));
+            text.append(motors > 0 ? motors + " motor ditemukan, getaran dikirim ke stik."
+                    : "Android tidak memberi akses motor getar untuk sambungan ini. Getaran dialihkan ke HP/tab.");
+        }
+        return text.length() > 0 ? text.toString() : "Android tidak mengenali stik ini sebagai gamepad.";
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Vibrator legacyVibrator(InputDevice device) {
+        Vibrator motor = device.getVibrator();
+        return motor != null && motor.hasVibrator() ? motor : null;
     }
 
     private static boolean dualMotor(VibratorManager manager, float weak, float strong, int milliseconds, boolean stop) {
@@ -63,8 +97,8 @@ final class ControllerRumble {
 
     @SuppressWarnings("deprecation")
     private static boolean single(InputDevice device, float strength, int milliseconds, boolean stop) {
-        Vibrator motor = device.getVibrator();
-        if (motor == null || !motor.hasVibrator()) return false;
+        Vibrator motor = legacyVibrator(device);
+        if (motor == null) return false;
         if (stop) { motor.cancel(); return true; }
         if (Build.VERSION.SDK_INT >= 26) {
             int level = motor.hasAmplitudeControl() ? amplitude(strength) : VibrationEffect.DEFAULT_AMPLITUDE;

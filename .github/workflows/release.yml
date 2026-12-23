@@ -82,8 +82,13 @@ jobs:
         run: |
           $env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = (Resolve-Path '.ci/work/android-release.jks').Path
           New-Item -ItemType Directory -Path build/android, build/windows -Force | Out-Null
+          # Phone GPUs get textures they can read directly; Windows keeps the originals.
+          Copy-Item assets/runtime .ci/work/runtime-desktop -Recurse
+          python .ci/run_godot.py --headless --path . --script tools/pack_mobile_textures.gd
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python .ci/run_godot.py --headless --verbose --path . --export-release Android build/android/RumahSinggah.apk
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item .ci/work/runtime-desktop/* assets/runtime -Recurse -Force
           foreach ($file in @('build/android/RumahSinggah.apk')) {
             if (!(Test-Path $file)) { throw "Export did not produce $file" }
           }

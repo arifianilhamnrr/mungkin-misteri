@@ -57,6 +57,20 @@ Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
 Jeda menghentikan musik, SFX, dan waktu permainan. Nyala korek
 tetap menghitung panas saat membaca, seperti saat berjalan biasa.
 
+## Performa
+
+Target: 60 fps di tablet kelas Helio G100 (Mali-G57 MC2), minimal 45. Belum diukur di
+perangkat itu; pakai **Pengaturan → Tampilkan FPS**.
+
+- `scripts/batcher.gd` menggabungkan perabot statis saat level dimuat.
+- `tools/split_location.gd` memotong peta Chapter 2 menjadi blok dan membuang bagian yang
+  tidak mungkin terlihat. `scripts/visible_zones.gd` menyembunyikan blok yang terhalang
+  tembok, memakai daftar rekaman `tools/record_visible_blocks.gd`. Kalau peta atau area
+  yang bisa diinjak berubah, rekam ulang.
+- `scripts/quality.gd` memilih Ringan/Sedang/Tinggi dari GPU; `scripts/frame_keeper.gd`
+  menurunkan resolusi gambar 3D (bukan tombol/teks) saat fps turun.
+- `tools/pack_mobile_textures.gd` mengubah tekstur model ke ASTC, hanya untuk APK.
+
 ## Dekorasi dan suasana
 
 Perabot, tangga servis, gerbang, dan dokumen dibuat dari `scripts/props.gd`;

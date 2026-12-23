@@ -57,3 +57,4 @@ lights_and_shadows/positional_shadow/atlas_size.mobile=2048
 textures/default_filters/use_nearest_mipmap_filter.mobile=false
 ; The large basement meshes are reached by many small lights; 8 would drop some.
 limits/opengl/max_lights_per_object=16
+limits/opengl/max_lights_per_object.mobile=8
