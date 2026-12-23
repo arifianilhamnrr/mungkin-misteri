@@ -41,8 +41,9 @@ Chapter 2 menggunakan **Blood Pool Location** yang sudah diunduh pengguna, denga
 128 mesh dan susunan ruangan aslinya. Salinan runtime menambahkan collision,
 LOD, dan tekstur maksimal 512 px. Tidak ada pengganti map dari lorong modular.
 Pintu bawaan menjadi interaktif, berporos di sisi engsel yang berseberangan dengan
-gagang dan membuka menjauhi sisi pemain. Dua tangga servis menghubungkan tepian
-dan dasar kolam. Akses saluran yang terlalu dalam ditutup; jatuh di luar jalur
+gagang dan membuka menjauhi sisi pemain. Tangga servis menghubungkan tepian,
+dasar kolam, pelataran barat, dan ruang berkas Mira; semuanya dijalani manual tanpa
+tombol. Papan darurat menutup jembatan besi yang ambruk. Akses saluran yang terlalu dalam ditutup; jatuh di luar jalur
 mengembalikan pemain ke pijakan terakhir.
 
 Cari roda katup di lorong servis barat, kembali ke panel ruangan masuk, lalu
@@ -53,8 +54,8 @@ pintu pemeriksaan di belakang kolam. Darma, Ari, dan Mira merupakan tokoh fiktif
 yang saling menolong tanpa memilih keyakinan orang yang ditolong.
 
 Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
-Jeda menghentikan gerakan tangga, musik, SFX, dan waktu permainan. Nyala korek
-tetap menghitung panas saat memanjat atau membaca, seperti saat berjalan biasa.
+Jeda menghentikan musik, SFX, dan waktu permainan. Nyala korek
+tetap menghitung panas saat membaca, seperti saat berjalan biasa.
 
 ## Dekorasi dan suasana
 
