@@ -4,12 +4,16 @@ Proyek horor first person Godot 4.7.2 untuk tugas kuliah bertema moderasi beraga
 Buka `project.godot`, lalu F5. Setelah memperbarui map atau pose tangan, hentikan sesi
 sebelumnya dengan F8 dan jalankan lagi: objek dibuat ketika scene dimulai.
 
-Perbaikan genggaman dari `rumah_singgah_player_grip_fix.zip` sudah diterapkan.
-Pose tangan mengikuti posisi/rotasi korek yang baru dan api tetap menempel pada
-sumbu. Untuk kalibrasi di build debug setelah mengambil korek: J/L menggeser
-kiri/kanan, I/K atas/bawah, U/O maju/mundur; tahan Shift untuk memutar.
-P mencetak posisi/rotasi relatif kamera ke Output. Salin hasilnya ke konstanta
-`LIGHTER_HOLD_POS` dan `LIGHTER_HOLD_ROT_DEG` di `scripts/player.gd` untuk menyimpannya.
+## Genggaman korek
+
+Pose tangan kanan ada di `scripts/hand_grip.gd`: posisi tiap ruas jari dihitung
+terhadap bentuk korek supaya jari menempel tanpa menembus. Jempol membuka tutup,
+menggesek roda, lalu kembali; bagian bergerak korek diatur `scripts/lighter_rig.gd`.
+
+Untuk menggeser posisi genggaman di layar (build debug, setelah mengambil korek):
+J/L kiri/kanan, I/K atas/bawah, U/O maju/mundur; tahan Shift untuk memutar. Tangan
+dan korek bergerak bersama. P mencetak hasilnya ke Output; salin ke konstanta
+`LIGHTER_HOLD_POS` dan `LIGHTER_HOLD_ROT_DEG` di `scripts/player.gd`.
 Kalibrasi tidak aktif saat kontrol pemain dinonaktifkan atau pada build rilis.
 
 ## Permainan

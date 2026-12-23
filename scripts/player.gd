@@ -7,6 +7,9 @@ signal haptic_requested(pattern: String)
 
 const Lighter = preload("res://scripts/lighter_state.gd")
 const SFX = preload("res://scripts/sfx.gd")
+const Grip = preload("res://scripts/hand_grip.gd")
+const Flame = preload("res://scripts/flame.gd")
+const LighterRig = preload("res://scripts/lighter_rig.gd")
 var audio
 const STEADY_SPEED := 1.25
 const ANALOG_MAX_SPEED := 2.65
@@ -14,9 +17,9 @@ const FAST_SPEED := 3.3
 const MOUSE_SENSITIVITY := 0.0022
 const STICK_LOOK_SPEED := 2.1
 
-# Kalibrasi posisi & rotasi korek api di genggaman tangan kanan (relatif terhadap view_rig)
-const LIGHTER_HOLD_POS := Vector3(0.168, -0.268, -0.422)
-const LIGHTER_HOLD_ROT_DEG := Vector3(12.0, -24.0, 18.0)
+# Posisi & rotasi genggaman (tangan + korek) relatif terhadap view_rig.
+const LIGHTER_HOLD_POS := Grip.HOLD_POS
+const LIGHTER_HOLD_ROT_DEG := Grip.HOLD_ROT_DEG
 const ENABLE_GRIP_TUNER := true # Ubah ke false setelah posisi pas
 
 var lighter = Lighter.new()
@@ -24,6 +27,8 @@ var camera: Camera3D
 var flame_light: OmniLight3D
 var flame_visual: MeshInstance3D
 var held_lighter: Node3D
+var grip_root: Node3D
+var lighter_rig
 var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var analog_movement := false
@@ -68,6 +73,7 @@ func _ready() -> void:
 	audio = SFX.new()
 	add_child(audio)
 	lighter.strike.connect(audio.play_lighter)
+	lighter.strike.connect(func(_failed: bool): lighter_rig.strike())
 	lighter.extinguished.connect(_on_extinguished)
 	lighter.strike.connect(_on_strike)
 	lighter.ignited.connect(func(): haptic_requested.emit("ignite"))
@@ -78,67 +84,60 @@ func _build_viewmodel() -> void:
 	uses_military = ResourceLoader.exists("res://assets/runtime/military_right.scn") and ResourceLoader.exists("res://assets/runtime/military_left.scn")
 	right_hand = load("res://assets/runtime/military_right.scn" if uses_military else "res://assets/runtime/hand_right.scn").instantiate()
 	right_hand.name = "MilitaryRightHand"
-	view_rig.add_child(right_hand)
 	left_hand = load("res://assets/runtime/military_left.scn" if uses_military else "res://assets/runtime/hand_left.scn").instantiate()
 	left_hand.name = "MilitaryLeftHand"
 	view_rig.add_child(left_hand)
-	if not uses_military:
-		right_hand.position = Vector3(0.21, -0.31, -0.46)
-		right_hand.rotation = Vector3(-0.55, -0.2, -0.2)
-		left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
+	# Hand and lighter share one root, so moving it never breaks the grip.
+	grip_root = Node3D.new()
+	grip_root.name = "GripRoot"
+	grip_root.position = LIGHTER_HOLD_POS
+	grip_root.rotation_degrees = LIGHTER_HOLD_ROT_DEG
+	view_rig.add_child(grip_root)
+	grip_root.add_child(right_hand)
 	held_lighter = Node3D.new()
 	held_lighter.name = "HeldLighter"
-	held_lighter.position = LIGHTER_HOLD_POS
-	held_lighter.rotation_degrees = LIGHTER_HOLD_ROT_DEG
-	view_rig.add_child(held_lighter)
+	grip_root.add_child(held_lighter)
+	var skeleton: Skeleton3D = null
 	if uses_military:
-		# The imported fingers were posed around the previous camera-space grip.
-		# Move that pose with the new case transform so fingertips retain contact.
-		var authored_grip := Transform3D(Basis.IDENTITY, Vector3(0.145, -0.254, -0.445))
-		right_hand.transform = held_lighter.transform * authored_grip.affine_inverse() * right_hand.transform
+		right_hand.transform = Grip.HAND_IN_LIGHTER
+		skeleton = _find_skeleton(right_hand)
+		for bone_name in Grip.BONES:
+			var bone := skeleton.find_bone(bone_name)
+			var pose: Array = Grip.BONES[bone_name]
+			skeleton.set_bone_pose_position(bone, pose[0])
+			skeleton.set_bone_pose_rotation(bone, pose[1])
+			skeleton.set_bone_pose_scale(bone, pose[2])
+	else:
+		right_hand.transform = grip_root.transform.affine_inverse() * Transform3D(
+			Basis.from_euler(Vector3(-0.55, -0.2, -0.2)), Vector3(0.21, -0.31, -0.46))
+		left_hand.rotation = Vector3(-0.55, 0.15, -0.5)
 	var model: Node3D = load("res://assets/runtime/lighter.scn").instantiate()
 	held_lighter.add_child(model)
 	wick_anchor = model.get_node("WickAnchor")
+	lighter_rig = LighterRig.new()
+	add_child(lighter_rig)
+	lighter_rig.setup(model, skeleton)
 	# Bind the case to the wrist rig so changes to the hand pose carry the prop.
-	var skeleton: Skeleton3D = _find_skeleton(right_hand)
 	if skeleton != null:
-		var bone_idx := -1
-		var bone_name := ""
-		for candidate in ["hand_r", "RightHand", "mixamorig:RightHand", "wrist_r", "Hand_R"]:
-			var idx := skeleton.find_bone(candidate)
-			if idx != -1:
-				bone_idx = idx
-				bone_name = candidate
-				break
-		if bone_idx != -1:
-			var grip := BoneAttachment3D.new()
-			grip.name = "LighterGrip"
-			grip.bone_name = bone_name
-			grip.bone_idx = bone_idx
-			skeleton.add_child(grip)
-			skeleton.force_update_all_bone_transforms()
-			grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(bone_idx)
-			held_lighter.reparent(grip, true)
+		var bone_idx := skeleton.find_bone("hand_r")
+		var grip := BoneAttachment3D.new()
+		grip.name = "LighterGrip"
+		grip.bone_name = "hand_r"
+		grip.bone_idx = bone_idx
+		skeleton.add_child(grip)
+		skeleton.force_update_all_bone_transforms()
+		grip.global_transform = skeleton.global_transform * skeleton.get_bone_global_pose(bone_idx)
+		held_lighter.reparent(grip, true)
 	_set_viewmodel_layers(view_rig)
-	flame_visual = MeshInstance3D.new()
-	var flame := SphereMesh.new()
-	flame.radius = 0.0035
-	flame.height = 0.032
-	flame_visual.mesh = flame
-	flame_visual.position = Vector3(0, flame.height * 0.5, 0)
-	var fire := StandardMaterial3D.new()
-	fire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fire.albedo_color = Color(1.0, 0.64, 0.18)
-	flame_visual.material_override = fire
-	flame_visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame_visual = Flame.create(0.034, 0.013)
 	flame_visual.layers = 2
 	wick_anchor.add_child(flame_visual)
 	flame_light = OmniLight3D.new()
 	flame_light.name = "LighterLight"
 	flame_light.light_color = Color(1.0, 0.60, 0.32)
 	flame_light.light_cull_mask = 1
-	flame_light.omni_range = 3.2
-	flame_light.omni_attenuation = 1.55
+	flame_light.omni_range = 4.6
+	flame_light.omni_attenuation = 1.35
 	flame_light.light_energy = 1.05
 	flame_light.shadow_enabled = true
 	flame_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
@@ -147,9 +146,10 @@ func _build_viewmodel() -> void:
 	camera.add_child(flame_light)
 	hand_fill = OmniLight3D.new()
 	hand_fill.light_cull_mask = 2
-	hand_fill.position = Vector3(0.05, -0.1, -0.18)
-	hand_fill.light_color = Color(1.0, 0.78, 0.60)
-	hand_fill.omni_range = 0.8
+	hand_fill.name = "HandLight"
+	hand_fill.light_color = Color(1.0, 0.66, 0.40)
+	hand_fill.omni_range = 0.7
+	hand_fill.omni_attenuation = 0.25
 	hand_fill.light_energy = 0.008
 	camera.add_child(hand_fill)
 	view_rig.visible = false
@@ -173,10 +173,10 @@ func _set_viewmodel_layers(node: Node) -> void:
 		_set_viewmodel_layers(child)
 
 func _process(delta: float) -> void:
-	if not (ENABLE_GRIP_TUNER and OS.is_debug_build() and held_lighter != null and view_rig != null and view_rig.visible and input_enabled):
+	if not (ENABLE_GRIP_TUNER and OS.is_debug_build() and grip_root != null and view_rig != null and view_rig.visible and input_enabled):
 		return
 	# Tune in the same camera-relative space used by the saved constants.
-	var pose := view_rig.global_transform.affine_inverse() * held_lighter.global_transform
+	var pose := view_rig.global_transform.affine_inverse() * grip_root.global_transform
 	var rotation_deg := pose.basis.get_euler() * (180.0 / PI)
 	var step := 0.04 * delta
 	var rot_step := 45.0 * delta
@@ -196,14 +196,14 @@ func _process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_U): rotation_deg.z += rot_step
 		if Input.is_key_pressed(KEY_O): rotation_deg.z -= rot_step
 	pose.basis = Basis.from_euler(rotation_deg * (PI / 180.0))
-	held_lighter.global_transform = view_rig.global_transform * pose
+	grip_root.global_transform = view_rig.global_transform * pose
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause_game"):
 		return
-	if ENABLE_GRIP_TUNER and OS.is_debug_build() and held_lighter != null and view_rig != null and view_rig.visible and input_enabled:
+	if ENABLE_GRIP_TUNER and OS.is_debug_build() and grip_root != null and view_rig != null and view_rig.visible and input_enabled:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
-			var local_to_rig := view_rig.global_transform.affine_inverse() * held_lighter.global_transform
+			var local_to_rig := view_rig.global_transform.affine_inverse() * grip_root.global_transform
 			print("LIGHTER_HOLD_POS := ", local_to_rig.origin)
 			print("LIGHTER_HOLD_ROT_DEG := ", local_to_rig.basis.get_euler() * (180.0 / PI))
 	if event.is_action_pressed("interact"):
@@ -285,26 +285,30 @@ func _update_flame(delta: float) -> void:
 	elapsed += delta
 	spark_time = maxf(0.0, spark_time - delta)
 	view_rig.visible = lighter.state != Lighter.State.MISSING
-	left_hand_blend = move_toward(left_hand_blend, 1.0 if lighter.state == Lighter.State.IGNITING or reach_elapsed >= 0.0 or climbing else 0.0, delta * 6.0)
+	left_hand_blend = move_toward(left_hand_blend, 1.0 if reach_elapsed >= 0.0 or climbing else 0.0, delta * 6.0)
 	left_hand.visible = left_hand_blend > 0.01
 	flame_visual.visible = lighter.is_lit() or spark_time > 0.0
 	flame_light.visible = lighter.is_lit() or spark_time > 0.0
-	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.005, 0)
 	if lighter.is_lit():
-		flame_light.light_energy = 1.05 + sin(elapsed * 17.3) * 0.045 + sin(elapsed * 31.0) * 0.02
-		flame_visual.scale.x = 1.0 + sin(elapsed * 21.0) * 0.12
+		var flicker := sin(elapsed * 17.3) * 0.045 + sin(elapsed * 31.0) * 0.02
+		flame_light.light_energy = 1.2 + flicker
+		flame_visual.scale = Vector3(1.0 + flicker, 1.0 + sin(elapsed * 11.0) * 0.08 + flicker, 1.0)
+		hand_fill.light_energy = 0.42 + flicker * 0.5
 	else:
 		flame_light.light_energy = 0.25
-	hand_fill.light_energy = 0.6 if lighter.is_lit() else (0.05 if lighter.state == Lighter.State.IGNITING else 0.008)
+		hand_fill.light_energy = 0.14 if spark_time > 0.0 else 0.035
 	var shake := 0.009 if lighter.haunted else 0.0015
 	var offset := Vector3(sin(elapsed * 31.0), cos(elapsed * 26.0), 0) * shake
 	view_rig.position = offset
 	view_rig.rotation.z = 0.0
 	camera.rotation.z = sin(elapsed * 18.0) * (0.004 if lighter.haunted else 0.0)
 	var left_target := Vector3.ZERO
+	lighter_rig.advance(delta, lighter.state, lighter.ignition_progress(), lighter.holding)
 	if lighter.state == Lighter.State.IGNITING:
-		var stroke := pow(sin(lighter.ignition_progress() * PI), 4.0)
-		left_target = Vector3(stroke * 0.008, stroke * 0.012, stroke * 0.006)
+		# The wrist dips as the thumb drags the wheel.
+		var press := smoothstep(0.55, 1.0, lighter.ignition_progress())
+		view_rig.position.y -= press * 0.004
+		view_rig.rotation.z = press * 0.01
 
 	if reach_elapsed >= 0.0:
 		reach_elapsed += delta
@@ -322,7 +326,13 @@ func _update_flame(delta: float) -> void:
 	left_hand.position = Vector3(0, -0.40, 0.13).lerp(left_target, left_hand_blend)
 	if not uses_military:
 		left_hand.position += Vector3(0.03, -0.27, -0.51)
-	flame_light.position = camera.to_local(flame_visual.global_position) + Vector3(0, 0.005, 0)
+	_place_flame_lights()
+
+## Both lights sit in the flame, so the room and the fingers are lit from it.
+func _place_flame_lights() -> void:
+	var source := camera.to_local(flame_visual.global_position) + Vector3(0, 0.014, 0)
+	flame_light.position = source
+	hand_fill.position = source + Vector3(-0.015, 0.035, 0.05)
 
 func _on_strike(failed: bool) -> void:
 	spark_time = 0.045 if failed else 0.075

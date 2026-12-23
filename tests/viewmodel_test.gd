@@ -10,7 +10,7 @@ func check(ok: bool, description: String) -> void:
 		push_error(description)
 func validate(player) -> void:
 	var flame = player.flame_visual
-	var base: Vector3 = flame.to_global(Vector3(0, -flame.mesh.height * 0.5, 0))
+	var base: Vector3 = flame.global_position
 	check(base.distance_to(player.wick_anchor.global_position) < 0.0001, "Flame base meets actual wick")
 	check(player.held_lighter.global_basis.y.normalized().dot(player.camera.global_basis.y) > cos(deg_to_rad(35)), "Calibrated lighter remains mostly upright relative to camera")
 	check((player.camera.global_transform.affine_inverse() * player.held_lighter.global_transform).basis.get_scale().is_equal_approx(Vector3.ONE), "Lighter retains authored physical scale")

@@ -33,9 +33,10 @@ var blackout_duration := 0.0
 var blackout_pitch := 0.0
 var ghost_caused_blackout := false
 var ghost_seen := false
-var shadow_candle: OmniLight3D
 var ghost_elapsed := -1.0
 const GHOST_DURATION := 8.5
+const CANDLE_ENERGY := 1.0
+const Flame = preload("res://scripts/flame.gd")
 var player
 var hud
 var started := false
@@ -430,31 +431,25 @@ func _make_candle(position: Vector3) -> void:
 	var model := _visual_width("candle", 0.32)
 	model.position.y = -0.23
 	model.get_child(0).visible = false
+	# The flame sits on top of the holder; its own mesh must not shade the table.
+	for part in model.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	candle.add_child(model)
 	var light := OmniLight3D.new()
 	light.name = "CandleLight"
-	light.position.y = 0.23
-	light.light_color = Color(1, 0.56, 0.23)
-	light.light_energy = 0.72
-	light.omni_range = 2.7
-	light.omni_attenuation = 1.8
+	light.position.y = 0.27
+	light.light_color = Color(1, 0.57, 0.25)
+	light.light_energy = CANDLE_ENERGY
+	light.omni_range = 3.8
+	light.omni_attenuation = 1.5
 	light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 	light.shadow_bias = 0.025
 	light.shadow_normal_bias = 0.10
 	light.visible = false
 	candle.add_child(light)
-	var fire := MeshInstance3D.new()
+	var fire := Flame.create(0.085, 0.034, position.x * 7.0 + position.z)
 	fire.name = "Flame"
-	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.011
-	sphere.height = 0.045
-	fire.mesh = sphere
-	fire.position.y = 0.21
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = Color(1, 0.65, 0.23)
-	fire.material_override = material
+	fire.position.y = 0.205
 	fire.visible = false
 	candle.add_child(fire)
 
@@ -558,7 +553,7 @@ func _process(delta: float) -> void:
 		if event.enabled and not event.done:
 			music.danger = maxf(music.danger, clampf(1.0 - player.position.distance_to(event.at) / 7.0, 0.0, 1.0))
 	_advance_ghost(delta)
-	_update_candle_shadows()
+	_update_candles()
 	hud.update_lighter(player.lighter, player.horizontal_speed)
 	current_target = _find_target()
 	var lighter = player.lighter
@@ -612,22 +607,21 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED and started:
 		_save_progress()
 
-func _update_candle_shadows() -> void:
-	var closest: OmniLight3D
-	var nearest := 7.0
+## Candles flicker, and the two nearest cast shadows so light stays in its room.
+func _update_candles() -> void:
+	var lit: Array = []
+	var time := Time.get_ticks_msec() * 0.001
 	for child in get_children():
-		if child is StaticBody3D and child.get_meta("kind", "") == "candle":
+		if child is StaticBody3D and child.get_meta("kind", "") == "candle" and child.get_meta("lit"):
 			var light: OmniLight3D = child.get_node("CandleLight")
-			var distance: float = player.global_position.distance_to(child.global_position)
-			if child.get_meta("lit") and distance < nearest:
-				closest = light
-				nearest = distance
-	if closest != shadow_candle:
-		if is_instance_valid(shadow_candle):
-			shadow_candle.shadow_enabled = false
-		shadow_candle = closest
-		if is_instance_valid(shadow_candle):
-			shadow_candle.shadow_enabled = true
+			var seed: float = child.position.x * 7.0 + child.position.z
+			light.light_energy = CANDLE_ENERGY * (1.0 + sin(time * 13.0 + seed) * 0.05 + sin(time * 29.0 + seed * 2.0) * 0.035)
+			lit.append([player.global_position.distance_to(child.global_position), light])
+		elif child is StaticBody3D and child.get_meta("kind", "") == "candle":
+			child.get_node("CandleLight").shadow_enabled = false
+	lit.sort_custom(func(a: Array, b: Array): return a[0] < b[0])
+	for index in lit.size():
+		lit[index][1].shadow_enabled = index < 2 and lit[index][0] < 12.0
 
 func _make_ghost() -> void:
 	for id in ["ghost", "zombie", "resident_body", "creeping_flesh", "flyboy", "doll_head"]:
