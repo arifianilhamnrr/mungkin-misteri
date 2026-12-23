@@ -81,6 +81,3 @@ func _apply() -> void:
 	if viewport != null:
 		viewport.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 		viewport.scaling_3d_scale = scale
-
-func report() -> String:
-	return "%d FPS  •  %d%%  •  %d gambar" % [roundi(fps), roundi(scale * 100.0), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]

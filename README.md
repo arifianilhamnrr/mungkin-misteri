@@ -60,7 +60,7 @@ tetap menghitung panas saat membaca, seperti saat berjalan biasa.
 ## Performa
 
 Target: 60 fps di tablet kelas Helio G100 (Mali-G57 MC2), minimal 45. Belum diukur di
-perangkat itu; pakai **Pengaturan → Tampilkan FPS**.
+perangkat itu; pakai **Pengaturan → Meter performa** (menyala otomatis di APK uji, fitur ekspor `uji`).
 
 - `scripts/batcher.gd` menggabungkan perabot statis saat level dimuat.
 - `tools/split_location.gd` memotong peta Chapter 2 menjadi blok dan membuang bagian yang

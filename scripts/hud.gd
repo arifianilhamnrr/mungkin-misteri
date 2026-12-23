@@ -14,8 +14,7 @@ const Quality = preload("res://scripts/quality.gd")
 signal rumble_test_requested
 signal quality_changed
 var keeper
-var fps_label: Label
-var fps_wait := 0.0
+var meter
 var rumble_report: Label
 var settings_panel: Control
 var settings_button: Button
@@ -108,14 +107,12 @@ func _ready() -> void:
 	blackout.color=Color(0,0,0,0)
 	blackout.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(blackout)
-	fps_label = _label("", 15, Color(0.70, 0.86, 0.62))
-	fps_label.position = Vector2(118, 26)
-	fps_label.add_theme_color_override("font_shadow_color", Color.BLACK)
-	fps_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	canvas.add_child(fps_label)
 	_build_menu(canvas)
 	_build_settings(canvas)
 	_build_note(canvas)
+	meter = preload("res://scripts/performance_meter.gd").new()
+	meter.position = Vector2(112, 20)
+	canvas.add_child(meter)
 
 func bind_profile(input_profile) -> void:
 	profile = input_profile
@@ -294,7 +291,7 @@ func _build_settings(canvas: Control) -> void:
 	rumble_report.visible = false
 	stack.add_child(rumble_report)
 	_quality_row(stack)
-	_toggle_row(stack, "TAMPILKAN FPS", "show_fps")
+	_toggle_row(stack, "METER PERFORMA", "show_fps")
 	_toggle_row(stack, "KEDIPAN LAMPU", "flicker")
 	var hint := _label("Stik: atas/bawah memilih, kiri/kanan mengubah.", 16, Color("b9ad98"))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -399,13 +396,6 @@ func _quality_row(stack: Control) -> void:
 func show_rumble_report(text: String) -> void:
 	rumble_report.text = text
 	rumble_report.visible = not text.is_empty()
-
-func _update_fps(delta: float) -> void:
-	fps_label.visible = Settings.values.show_fps and keeper != null
-	fps_wait -= delta
-	if fps_label.visible and fps_wait <= 0.0:
-		fps_wait = 0.5
-		fps_label.text = keeper.report()
 
 func open_settings() -> void:
 	rumble_report.visible = false
@@ -537,7 +527,8 @@ func update_lighter(lighter, _speed: float) -> void:
 	hold_track.value = 100.0 * lighter.ignition_progress()
 
 func _process(delta: float) -> void:
-	_update_fps(delta)
+	meter.keeper = keeper
+	meter.update(delta, Settings.values.show_fps)
 	if note_panel.visible:
 		var scroll := clampf(Input.get_axis("look_up", "look_down") + Input.get_axis("ui_up", "ui_down"), -1.0, 1.0)
 		note_scroll.scroll_vertical += roundi(scroll * 420.0 * delta)

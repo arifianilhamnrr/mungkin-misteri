@@ -73,8 +73,10 @@ func _run() -> void:
 			check(game.view.shown == game.view.blocks.size(), "An unknown place shows everything")
 		var hud = game.hud
 		Settings.values.show_fps = true
-		hud._update_fps(1.0)
-		check(hud.fps_label.visible and hud.fps_label.text.contains("FPS"), "Frame rate can be shown")
+		hud._process(0.02)
+		check(hud.meter.visible and hud.meter.text.text.contains("FPS") and hud.meter.text.text.contains("CPU"), "The performance meter can be shown")
+		hud.meter.update(0.02, false)
+		check(not hud.meter.visible, "And hidden again")
 		Settings.values.show_fps = false
 		hud.show_rumble_report(game.haptics.test())
 		check(hud.rumble_report.visible, "Pad check explains itself")
