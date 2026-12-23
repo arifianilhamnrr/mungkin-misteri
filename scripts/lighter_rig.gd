@@ -6,8 +6,8 @@ const Lighter = preload("res://scripts/lighter_state.gd")
 const HINGE := Vector3(0.0201, 0.0374, 0.0)
 const WHEEL := Vector3(-0.013, 0.0452, 0.0)
 const CLOSED_ANGLE := 135.0 * PI / 180.0
-## Top of the wick, centred inside the perforated chimney and just below its rim.
-const WICK_TIP := Vector3(-0.001, 0.0505, 0.0)
+## Top of the wick, centred inside the perforated chimney, level with its rim.
+const WICK_TIP := Vector3(-0.001, 0.0532, 0.0)
 const WICK_BASE := 0.0385
 
 var lid: Node3D
@@ -52,26 +52,75 @@ func _pivot(model: Node3D, part: String, origin: Vector3) -> Node3D:
 ## The imported model has no wick, and its anchor sat on the flint tube under the
 ## striker wheel, so the flame burned beside the chimney.
 func _add_wick(model: Node3D) -> void:
-	model.get_node("WickAnchor").position = WICK_TIP
-	var length := WICK_TIP.y - WICK_BASE
-	for part in [[0.0, length - 0.002, Color(0.72, 0.66, 0.52)], [length - 0.002, length, Color(0.05, 0.035, 0.03)]]:
-		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.0012
-		mesh.bottom_radius = 0.0012
-		mesh.height = part[1] - part[0]
-		mesh.radial_segments = 8
-		mesh.rings = 1
-		var material := StandardMaterial3D.new()
-		material.albedo_color = part[2]
-		material.roughness = 1.0
-		var strand := MeshInstance3D.new()
-		strand.name = "Wick"
-		strand.mesh = mesh
-		strand.material_override = material
-		strand.position = Vector3(WICK_TIP.x, WICK_BASE + (part[0] + part[1]) * 0.5, WICK_TIP.z)
-		strand.layers = 2
-		strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		model.add_child(strand)
+	# The flame wraps the charred end rather than sitting on top of it.
+	model.get_node("WickAnchor").position = _wick_point(1.0) - Vector3(0, 0.0022, 0)
+	var wick := MeshInstance3D.new()
+	wick.name = "Wick"
+	wick.mesh = _braided_cotton()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.roughness = 1.0
+	material.metallic_specular = 0.1
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	wick.material_override = material
+	wick.layers = 2
+	wick.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(wick)
+
+## Centre line of the wick: a soft cord that leans a little, not a straight stick.
+func _wick_point(t: float) -> Vector3:
+	return Vector3(WICK_TIP.x + sin(t * 2.6) * 0.0007 - 0.0002, lerpf(WICK_BASE, WICK_TIP.y, t), sin(t * 4.1) * 0.00035)
+
+func _cotton_colour(t: float, ridge: float) -> Color:
+	var cotton := Color(0.36, 0.28, 0.19).lerp(Color(0.90, 0.84, 0.71), ridge)
+	# Scorching creeps down from the tip: tan, then brown, then soft charcoal.
+	cotton = cotton.lerp(Color(0.50, 0.30, 0.14), smoothstep(0.55, 0.78, t))
+	return cotton.lerp(Color(0.10, 0.07, 0.055).lerp(Color(0.22, 0.15, 0.11), ridge), smoothstep(0.74, 0.93, t))
+
+## Plaited strands in little V shapes, rounded and frayed at the top.
+func _braided_cotton() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	var rows := 90
+	var around := 36
+	for row in rows + 1:
+		var t := float(row) / rows
+		var centre := _wick_point(t)
+		var radius := 0.00165 * (1.0 - 0.6 * smoothstep(0.86, 1.0, t)) * (1.0 - smoothstep(0.985, 1.0, t))
+		for side in around:
+			var angle := TAU * side / around
+			# Three braided columns around the cord; each stitch bends into a V.
+			var column := fposmod(float(side) / around * 3.0, 1.0)
+			var strand := absf(sin((t * 11.0 + absf(column - 0.5) * 1.7) * PI))
+			var seam := smoothstep(0.0, 0.14, minf(column, 1.0 - column))
+			var fuzz := sin(side * 12.9 + row * 78.2) * 0.03
+			var bulge := 0.74 + 0.34 * sqrt(strand) * (0.55 + 0.45 * seam) + fuzz
+			tool.set_color(_cotton_colour(t, smoothstep(0.1, 0.75, strand) * seam))
+			tool.add_vertex(centre + Vector3(cos(angle), 0, sin(angle)) * radius * bulge)
+	for row in rows:
+		for side in around:
+			var here := row * around + side
+			var next := row * around + (side + 1) % around
+			for index in [here, here + around, next, next, here + around, next + around]:
+				tool.add_index(index)
+	# A few loose fibres soften the outline.
+	var first := (rows + 1) * around
+	for i in 22:
+		var t := 0.35 + 0.62 * fposmod(i * 0.618, 1.0)
+		var angle := i * 2.399
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var root := _wick_point(t) + out * 0.0015 * (1.0 - 0.5 * smoothstep(0.86, 1.0, t))
+		var tip := root + out * (0.0007 + 0.0005 * fposmod(i * 0.37, 1.0)) + Vector3(0, 0.0006, 0)
+		var width := out.cross(Vector3.UP) * 0.00009
+		for vertex in [root - width, root + width, tip]:
+			tool.set_color(_cotton_colour(t, 1.0))
+			tool.add_vertex(vertex)
+			tool.add_index(first)
+			first += 1
+	tool.generate_normals()
+	return tool.commit()
 
 ## A little sheen lets the flame pick out the edges of the black case.
 func _polish(model: Node) -> void:
