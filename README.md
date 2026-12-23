@@ -56,6 +56,14 @@ Target durasi Chapter 2 juga 5–10 menit; belum diukur dengan playtest manusia.
 Jeda menghentikan gerakan tangga, musik, SFX, dan waktu permainan. Nyala korek
 tetap menghitung panas saat memanjat atau membaca, seperti saat berjalan biasa.
 
+## Dekorasi dan suasana
+
+Perabot, tangga servis, gerbang, dan dokumen dibuat dari `scripts/props.gd`;
+penataan Chapter 1 ada di `scripts/decor.gd`, kejadian kecil (ketukan, bayangan,
+potret jatuh, jejak tangan) di `scripts/scares.gd` dengan bunyi sintetis dari
+`scripts/sounds.gd`. Tekstur di `assets/textures` dibuat oleh
+`python tools/build_textures.py`.
+
 ## Save game
 
 Progres disimpan otomatis saat mulai, setiap 15 detik, setelah interaksi/puzzle,
